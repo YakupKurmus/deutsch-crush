@@ -1,12 +1,13 @@
-const CACHE = 'deutsch-crush-v18';
-const PRECACHE = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const CACHE = 'deutsch-crush-v19';
+const PRECACHE = ['./manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(
     caches
       .open(CACHE)
       .then((cache) => cache.addAll(PRECACHE))
-      .then(() => self.skipWaiting())
+      .catch(() => {})
   );
 });
 
@@ -19,14 +20,21 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  // 1. Navigation (HTML pages): Network-First to guarantee fresh index.html and fresh asset hashes
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-cache' })
         .then((response) => {
           if (response.ok) {
             const copy = response.clone();
@@ -39,6 +47,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // 2. Static assets: Cache-First, fallback to Network
   event.respondWith(
     caches.match(event.request).then(
       (cached) =>
