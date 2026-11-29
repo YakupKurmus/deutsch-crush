@@ -1,4 +1,4 @@
-const CACHE = 'deutsch-crush-v17';
+const CACHE = 'deutsch-crush-v18';
 const PRECACHE = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {

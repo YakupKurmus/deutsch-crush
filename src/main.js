@@ -13,6 +13,8 @@ const CONCRETE_1 = 'concrete-1';
 const CONCRETE_2 = 'concrete-2';
 const MATCHES_PER_QUIZ = 30;
 const MOVE_BONUS_POINTS = 50;
+const STARTER_MOVES = 4;
+const QUIZ_GOAL_PER_LEVEL = 3;
 
 const DEFAULT_SETTINGS = {
   music: false,
@@ -682,6 +684,7 @@ function openLevelBrief(levelId) {
                   .join('')}</div>`
               : `<div class="brief-goal-main"><span>${goalIconBadge(level)}</span> <strong>${esc(goalSummaryText(level))}</strong></div>`
           }
+          <div class="brief-learn-req">📚 Lern-Ziel: <strong>${QUIZ_GOAL_PER_LEVEL} richtige Grammatik-Aufgaben</strong> · jede richtige Antwort = +2 bis +3 Züge!</div>
           ${
             obstacleChips.length
               ? `<div class="brief-obstacles">${obstacleChips.map((c) => `<span>${c}</span>`).join('')}</div>`
@@ -690,8 +693,8 @@ function openLevelBrief(levelId) {
         </div>
 
         <div class="brief-meta-row">
-          <div><span>Züge</span><strong>${level.moves}</strong></div>
-          <div><span>3 Sterne ab</span><strong>${level.stars[2]}</strong></div>
+          <div><span>Start-Züge</span><strong>${level.id === 1 ? 5 : STARTER_MOVES}</strong></div>
+          <div><span>Lern-Ziel</span><strong>${QUIZ_GOAL_PER_LEVEL} ✓</strong></div>
           <div><span>Rekord</span><strong>${best || '–'}</strong></div>
         </div>
 
@@ -826,7 +829,8 @@ function startLevel(levelId = progress.unlocked) {
     levelId: levelConfig.id,
     config: levelConfig,
     score: 0,
-    moves: levelConfig.moves,
+    moves: levelConfig.id === 1 ? 5 : STARTER_MOVES,
+    quizCorrectInLevel: 0,
     board,
     characters: levelConfig.characters,
     jelly,
@@ -837,12 +841,12 @@ function startLevel(levelId = progress.unlocked) {
     selected: null,
     levelIntro: true,
     matchesSinceQuiz: 0,
-    outcome: null, // null | 'won' | 'lost'
+    outcome: null, // null | 'won' | 'lost' | 'gate'
     earnedStars: 0,
     moveBonus: 0,
     locked: false,
     falling: new Set(),
-    notice: goalSummaryText(levelConfig),
+    notice: `Starte mit ${levelConfig.id === 1 ? 5 : STARTER_MOVES} Zügen · löse Aufgaben für mehr Züge!`,
   };
 
   renderGame();
@@ -1089,7 +1093,7 @@ function renderGame(note = '') {
           <div class="saga-hud-top">
             <span class="hud-level-tag">Lv. ${cfg.id}</span>
             ${renderGoalHud(game)}
-            <span class="hud-score-mini">⭐ ${game.score}</span>
+            <span class="quiz-goal-pill ${game.quizCorrectInLevel >= QUIZ_GOAL_PER_LEVEL ? 'done' : ''}" title="Richtige Grammatik-Aufgaben in diesem Level">📚 ${Math.min(game.quizCorrectInLevel, QUIZ_GOAL_PER_LEVEL)}/${QUIZ_GOAL_PER_LEVEL}${game.quizCorrectInLevel >= QUIZ_GOAL_PER_LEVEL ? ' ✓' : ''}</span>
           </div>
           <div class="star-bar-wrap" aria-label="Sterne-Fortschritt: ${liveStars} von 3">
             <div class="star-bar-track">
@@ -1104,10 +1108,10 @@ function renderGame(note = '') {
           </div>
         </div>
 
-        <div class="moves-badge ${game.moves <= 4 ? 'moves-low' : ''}" aria-label="Verbleibende Züge: ${game.moves}">
+        <button class="moves-badge ${game.moves <= 2 ? 'moves-low' : ''}" data-moves-earn aria-label="Verbleibende Züge: ${game.moves}. Tippen für neue Züge durch Grammatik-Aufgaben.">
           <strong>${game.moves}</strong>
           <span>Züge</span>
-        </div>
+        </button>
       </div>
 
       <div class="game-menu-backdrop" data-menu-backdrop hidden>
@@ -1122,10 +1126,11 @@ function renderGame(note = '') {
           </div>
           <div class="game-menu-stats">
             <div><strong>⭐ ${game.score}</strong><span>Punkte</span></div>
-            <div><strong>↔ ${game.moves}</strong><span>Züge</span></div>
+            <div><strong>📚 ${game.quizCorrectInLevel}/${QUIZ_GOAL_PER_LEVEL}</strong><span>Aufgaben</span></div>
           </div>
-          <div class="menu-progress">Noch ${remainingMatches} Match${remainingMatches === 1 ? '' : 'es'} bis zum Bonusquiz</div>
-          <button class="menu-action menu-mix" data-menu-shuffle ${game.moves <= 0 || game.locked || game.outcome ? 'disabled' : ''}>Mischen · Deutschquiz</button>
+          <div class="menu-progress">🔥 Wissens-Serie: ${stats.streak} · Jede richtige Aufgabe gibt +2 bis +3 Züge!</div>
+          <button class="menu-action menu-mix" data-menu-earn ${game.locked || game.outcome ? 'disabled' : ''}>📚 Aufgaben lösen → +Züge &amp; 🚀</button>
+          <button class="menu-action" data-menu-shuffle ${game.locked || game.outcome ? 'disabled' : ''}>🔀 Mischen · Grammatik-Aufgabe</button>
           <button class="menu-action" data-menu-settings>⚙️ Einstellungen &amp; Lexikon</button>
           <button class="menu-action" data-menu-restart>↻ Level neu starten</button>
           <button class="menu-action" data-menu-map>🗺 Level-Karte (6 Welten)</button>
@@ -1139,8 +1144,8 @@ function renderGame(note = '') {
               <section class="moves-popup-card victory-card" role="dialog" aria-modal="true" aria-labelledby="outcome-title">
                 <div class="brief-ribbon">LEVEL ${cfg.id} GESCHAFFT!</div>
                 <div class="victory-stars">${renderStarsMarkup(game.earnedStars, 'victory-star-row')}</div>
-                <h2 id="outcome-title">Zuckersüß gelöst!</h2>
-                <p>Endstand: <strong>⭐ ${game.score} Punkte</strong>${
+                <h2 id="outcome-title">Schlau &amp; zuckersüß!</h2>
+                <p><strong>📚 ${game.quizCorrectInLevel} richtige Aufgaben</strong> · Endstand: <strong>⭐ ${game.score} Punkte</strong>${
                   game.moveBonus > 0 ? ` (inkl. +${game.moveBonus} Restzug-Bonus)` : ''
                 }</p>
                 <div class="moves-popup-actions">
@@ -1154,20 +1159,34 @@ function renderGame(note = '') {
                 </div>
               </section>
             </div>`
-          : game.outcome === 'lost'
+          : game.outcome === 'gate'
             ? `<div class="moves-popup">
                 <section class="moves-popup-card" role="dialog" aria-modal="true" aria-labelledby="outcome-title">
-                  <div class="eyebrow">KEINE ZÜGE MEHR</div>
-                  <h2 id="outcome-title">Knapp verpasst!</h2>
-                  <p>Löse 3 Deutschfragen und hol dir <strong>+5 Extrazüge</strong>, um Level ${cfg.id} noch zu schaffen!</p>
+                  <div class="brief-ribbon">LERN-TOR · LEVEL ${cfg.id}</div>
+                  <h2 id="outcome-title">Brett geschafft! 🏆</h2>
+                  <p>Löse noch <strong>${Math.max(1, QUIZ_GOAL_PER_LEVEL - game.quizCorrectInLevel)} richtige Deutsch-Aufgabe${
+                    QUIZ_GOAL_PER_LEVEL - game.quizCorrectInLevel === 1 ? '' : 'n'
+                  }</strong>, um deine Sterne zu sichern und <strong>Level ${Math.min(LEVELS.length, cfg.id + 1)}</strong> freizuschalten!</p>
                   <div class="moves-popup-actions">
-                    <button class="primary" data-rescue-quiz>Deutsch-Quiz lösen · +5 Züge ✦</button>
-                    <button class="quiet" data-outcome-replay>↻ Level neu starten</button>
+                    <button class="primary" data-unlock-quiz>📚 Abschluss-Aufgaben lösen →</button>
                     <button class="quiet" data-outcome-map>Zur Level-Karte</button>
                   </div>
                 </section>
               </div>`
-            : ''
+            : game.outcome === 'lost'
+              ? `<div class="moves-popup">
+                  <section class="moves-popup-card" role="dialog" aria-modal="true" aria-labelledby="outcome-title">
+                    <div class="eyebrow">ZÜGE AUFGEBRAUCHT</div>
+                    <h2 id="outcome-title">Hol dir neue Züge! ⚡</h2>
+                    <p>Nur durch <strong>richtig gelöste Grammatik-Aufgaben</strong> kommst du weiter:<br><strong>+2 Züge</strong> pro richtiger Antwort (<strong>+3</strong> ab 3er-Serie) &amp; <strong>Gratis 🚀 Rakete</strong> bei 3/3!</p>
+                    <div class="moves-popup-actions">
+                      <button class="primary" data-rescue-quiz>📚 Grammatik-Runde starten → +Züge</button>
+                      <button class="quiet" data-outcome-replay>↻ Level neu starten</button>
+                      <button class="quiet" data-outcome-map>Zur Level-Karte</button>
+                    </div>
+                  </section>
+                </div>`
+              : ''
       }
 
       <div class="board-stage">
@@ -1243,7 +1262,13 @@ function renderGame(note = '') {
           <div class="fx-layer" aria-hidden="true"></div>
         </div>
       </div>
-      <div class="game-notice" aria-live="polite">${esc(note || game.notice || goalSummaryText(cfg))}</div>
+      <div class="game-bottombar">
+        <div class="game-notice" aria-live="polite">${esc(note || game.notice || goalSummaryText(cfg))}</div>
+        <button class="earn-moves-btn ${game.moves <= 2 && !game.outcome ? 'pulse-earn' : ''}" data-earn-moves ${game.locked || game.outcome ? 'disabled' : ''}>
+          <span>📚</span>
+          <strong>+Züge &amp; 🚀</strong>
+        </button>
+      </div>
     </section>`,
     'game-screen'
   );
@@ -1272,8 +1297,20 @@ function renderGame(note = '') {
     closeMenu();
     openSettings();
   };
+
+  const launchEarnQuiz = () => {
+    if (!game || game.locked || game.outcome) return;
+    closeMenu();
+    game.locked = true;
+    startGrammarChallenge('earn');
+  };
+
+  app.querySelector('[data-earn-moves]')?.addEventListener('click', launchEarnQuiz);
+  app.querySelector('[data-moves-earn]')?.addEventListener('click', launchEarnQuiz);
+  app.querySelector('[data-menu-earn]')?.addEventListener('click', launchEarnQuiz);
+
   app.querySelector('[data-menu-shuffle]').onclick = () => {
-    if (!game || game.moves <= 0 || game.locked || game.outcome) return;
+    if (!game || game.locked || game.outcome) return;
     closeMenu();
     game.locked = true;
     startGrammarChallenge('shuffle');
@@ -1285,7 +1322,12 @@ function renderGame(note = '') {
   app.querySelector('[data-rescue-quiz]')?.addEventListener('click', () => {
     if (!game) return;
     game.locked = true;
-    startGrammarChallenge('rescue');
+    startGrammarChallenge('earn');
+  });
+  app.querySelector('[data-unlock-quiz]')?.addEventListener('click', () => {
+    if (!game) return;
+    game.locked = true;
+    startGrammarChallenge('unlock');
   });
 
   if (game.outcome === 'won') {
@@ -1723,8 +1765,16 @@ async function resolveMatchSequence(
   if (session !== activeSession || !game) return;
 
   if (isGoalComplete(game)) {
-    finishLevelWin();
-    game.notice = `Level ${game.levelId} geschafft!`;
+    if (game.quizCorrectInLevel >= QUIZ_GOAL_PER_LEVEL) {
+      finishLevelWin();
+      game.notice = `Level ${game.levelId} geschafft!`;
+      renderGame();
+      return;
+    }
+    game.outcome = 'gate';
+    game.locked = true;
+    const missing = QUIZ_GOAL_PER_LEVEL - game.quizCorrectInLevel;
+    game.notice = `Brett geschafft! Noch ${missing} richtige Grammatik-Aufgabe${missing === 1 ? '' : 'n'} zum Weiterkommen!`;
     renderGame();
     return;
   }
@@ -1732,7 +1782,7 @@ async function resolveMatchSequence(
   if (game.moves <= 0) {
     game.outcome = 'lost';
     game.locked = true;
-    game.notice = 'Keine Züge mehr übrig – löse ein Deutsch-Quiz für +5 Züge!';
+    game.notice = 'Züge leer! Löse Grammatik-Aufgaben für neue Züge!';
     renderGame();
     return;
   }
@@ -2037,33 +2087,69 @@ function shuffleArray(list) {
   return copy;
 }
 
-function pickQuizQuestions(band, count = 3) {
+function prepareQuestion(raw) {
+  const correctText = raw.choices[raw.answer];
+  if (raw.kind === 'truefalse') {
+    return { ...raw, choices: [...raw.choices], answer: raw.answer };
+  }
+  const indexed = raw.choices.map((text, idx) => ({ text, isCorrect: idx === raw.answer }));
+  const shuffled = shuffleArray(indexed);
+  return {
+    ...raw,
+    choices: shuffled.map((x) => x.text),
+    answer: shuffled.findIndex((x) => x.isCorrect),
+    correctText,
+  };
+}
+
+function pickQuizQuestions(band, count = 3, excludeSet = new Set()) {
   const historyKey = `dc-quiz-asked-${band}`;
   const allForBand = exercises.filter((item) => item.band === band);
   if (!allForBand.length) return [];
 
   const asked = new Set(readJson(historyKey, []));
-  const unseen = shuffleArray(allForBand.filter((item) => !asked.has(item.q)));
+  const unseen = shuffleArray(allForBand.filter((item) => !asked.has(item.q) && !excludeSet.has(item.q)));
   const selected = unseen.slice(0, count);
 
   if (selected.length < count) {
     writeJson(historyKey, []);
-    const pickedSet = new Set(selected.map((item) => item.q));
+    const pickedSet = new Set([...excludeSet, ...selected.map((item) => item.q)]);
     const refill = shuffleArray(allForBand.filter((item) => !pickedSet.has(item.q)));
     selected.push(...refill.slice(0, count - selected.length));
   }
 
-  return selected;
+  return selected.map(prepareQuestion);
+}
+
+function spawnRewardPowerup() {
+  if (!game) return null;
+  const candidates = [];
+  for (let i = 0; i < BOARD_SIZE; i++) {
+    if (!isStationaryCell(i, game.board, game.cages, game.iceCards) && !isSpecial(game.board[i])) {
+      candidates.push(i);
+    }
+  }
+  if (!candidates.length) return null;
+  const idx = candidates[Math.floor(Math.random() * candidates.length)];
+  const type = stats.streak >= 6 ? CHEST : Math.random() < 0.5 ? ROCKET_H : ROCKET_V;
+  game.board[idx] = type;
+  return { idx, type };
 }
 
 function startGrammarChallenge(mode) {
   if (!game || !profile) return Promise.resolve();
   clearHintTimer();
   const session = activeSession;
-  const questions = pickQuizQuestions(profile.band, 3);
+  const targetCorrect =
+    mode === 'unlock'
+      ? Math.max(1, QUIZ_GOAL_PER_LEVEL - game.quizCorrectInLevel)
+      : mode === 'shuffle'
+        ? 1
+        : 3;
+  const questions = pickQuizQuestions(profile.band, mode === 'unlock' ? targetCorrect : 3);
 
   if (!questions.length) {
-    finishQuizReward(mode, session);
+    finishQuizReward({ mode, session, correctCount: 0, earnedMoves: 0, totalAsked: 0 });
     return Promise.resolve();
   }
 
@@ -2075,6 +2161,10 @@ function startGrammarChallenge(mode) {
     answered: false,
     chosenIndex: null,
     wasCorrect: false,
+    correctCount: 0,
+    earnedMoves: 0,
+    lastMovesGain: 0,
+    lastPointsGain: 0,
     resolve: null,
   };
 
@@ -2084,37 +2174,118 @@ function startGrammarChallenge(mode) {
   });
 }
 
-function finishQuizReward(mode, session) {
+function finishQuizReward(state) {
+  const { mode, session, correctCount, earnedMoves } = state;
   if (session !== activeSession || !game) return;
+
+  if (mode === 'unlock') {
+    if (game.quizCorrectInLevel >= QUIZ_GOAL_PER_LEVEL) {
+      finishLevelWin();
+      game.notice = `Level ${game.levelId} mit Grammatik-Power gemeistert!`;
+    } else {
+      game.outcome = 'gate';
+      game.locked = true;
+    }
+    renderGame();
+    return;
+  }
 
   if (mode === 'matches') {
     game.matchesSinceQuiz = 0;
+    if (earnedMoves > 0) game.moves += earnedMoves;
+    const bonus = correctCount >= 3 ? spawnRewardPowerup() : null;
+    if (bonus) {
+      game.notice = `3/3 Perfekt! +${earnedMoves} Züge & gratis ${bonus.type === CHEST ? '💎 Schatztruhe' : '🚀 Rakete'}!`;
+    } else if (earnedMoves > 0) {
+      game.notice = `Bonus-Quiz: +${earnedMoves} Züge verdient!`;
+    }
     renderGame();
+    if (bonus) {
+      spawnBurst([bonus.idx], 'special');
+      spawnComboCallout(bonus.type === CHEST ? '💎 Schatztruhe!' : '🚀 Rakete!');
+    }
     return;
   }
 
-  if (mode === 'rescue') {
-    game.moves += 5;
+  if (mode === 'shuffle') {
+    if (correctCount === 0) {
+      game.locked = game.moves <= 0;
+      game.notice = 'Zum Mischen brauchst du mindestens 1 richtige Antwort!';
+      renderGame();
+      return;
+    }
+    game.board = reshufflePlayableBoard();
+    game.falling = new Set(
+      game.board
+        .map((_, idx) => (!isStationaryCell(idx, game.board, game.cages, game.iceCards) ? idx : -1))
+        .filter((idx) => idx >= 0)
+    );
+    if (earnedMoves > 0) game.moves += earnedMoves;
+    const bonus = correctCount >= 3 ? spawnRewardPowerup() : null;
     game.outcome = null;
     game.locked = false;
-    if (!hasLegalMove(game.board, game.cages, game.iceCards, game.beams)) {
-      game.board = reshufflePlayableBoard();
+    game.notice = bonus
+      ? `3/3 Perfekt! Neu gemischt, +${earnedMoves} Züge & ${bonus.type === CHEST ? '💎 Schatztruhe' : '🚀 Rakete'}!`
+      : `Neu gemischt & +${earnedMoves} Züge verdient!`;
+    renderGame();
+    if (bonus) {
+      spawnBurst([bonus.idx], 'special');
+      spawnComboCallout(bonus.type === CHEST ? '💎 Schatztruhe!' : '🚀 Rakete!');
     }
-    playSfx('star', settings);
-    game.notice = '+5 Extrazüge freigeschaltet! Weiter geht’s!';
+    return;
+  }
+
+  // 'earn' mode: ONLY correct answers grant moves!
+  if (earnedMoves === 0) {
+    if (game.moves <= 0) {
+      game.outcome = 'lost';
+      game.locked = true;
+      game.notice = '0 richtige Antworten – löse mindestens 1 Aufgabe für neue Züge!';
+    } else {
+      game.locked = false;
+      game.notice = 'Keine neuen Züge – probier es gleich nochmal!';
+    }
     renderGame();
     return;
   }
 
-  game.board = reshufflePlayableBoard();
-  game.falling = new Set(
-    game.board
-      .map((_, idx) => (!isStationaryCell(idx, game.board, game.cages, game.iceCards) ? idx : -1))
-      .filter((idx) => idx >= 0)
-  );
+  game.moves += earnedMoves;
+  game.outcome = null;
   game.locked = false;
-  game.notice = 'Spielfeld neu gemischt! Viel Erfolg!';
+  if (!hasLegalMove(game.board, game.cages, game.iceCards, game.beams)) {
+    game.board = reshufflePlayableBoard();
+  }
+  const bonus = correctCount >= 3 ? spawnRewardPowerup() : null;
+  playSfx(bonus ? 'chest' : 'star', settings);
+  game.notice = bonus
+    ? `3/3 Perfekt! +${earnedMoves} Züge & gratis ${bonus.type === CHEST ? '💎 Schatztruhe' : '🚀 Rakete'}!`
+    : `+${earnedMoves} Züge durch Grammatik verdient!`;
   renderGame();
+  if (bonus) {
+    spawnBurst([bonus.idx], 'special');
+    spawnComboCallout(bonus.type === CHEST ? '🎁 3/3 · Schatztruhe!' : '🎁 3/3 · Rakete!');
+  }
+}
+
+function renderQuestionPrompt(item, state) {
+  if (item.kind === 'fill' && item.q.includes('___')) {
+    const parts = item.q.split('___');
+    const filledWord = state.answered ? item.choices[state.chosenIndex] : '_____';
+    const slotCls = state.answered
+      ? state.wasCorrect
+        ? 'gap-slot filled-good'
+        : 'gap-slot filled-bad'
+      : 'gap-slot';
+    return `${esc(parts[0])}<span class="${slotCls}">${esc(filledWord)}</span>${esc(parts.slice(1).join('___'))}`;
+  }
+  return esc(item.q);
+}
+
+function kindBadgeLabel(kind) {
+  if (kind === 'fill') return '🧩 SATZ-LÜCKE';
+  if (kind === 'truefalse') return '⚡ RICHTIG ODER FALSCH?';
+  if (kind === 'fix') return '🔍 FEHLER-DETEKTIV';
+  return '🎯 GRAMMATIK-CHALLENGE';
 }
 
 function renderGrammarChallenge(state) {
@@ -2131,41 +2302,101 @@ function renderGrammarChallenge(state) {
     overlay = document.querySelector('.grammar-overlay');
   }
 
-  const headerLabel =
-    state.mode === 'rescue'
-      ? `+5 EXTRAZÜGE · ${item.topic.toUpperCase()}`
-      : state.mode === 'matches'
-        ? `MATCH-BONUS · ${item.topic.toUpperCase()}`
-        : `MISCHEN FREISCHALTEN · ${item.topic.toUpperCase()}`;
+  const isUnlock = state.mode === 'unlock';
+  const remainingForUnlock = Math.max(0, QUIZ_GOAL_PER_LEVEL - game.quizCorrectInLevel);
+  const modeTitle = isUnlock
+    ? `🏆 LEVEL-TOR · NOCH ${remainingForUnlock} RICHTIG`
+    : state.mode === 'shuffle'
+      ? `🔀 MISCHEN & ZÜGE VERDIENEN`
+      : `⚡ ZÜGE VERDIENEN · 3/3 = 🚀`;
+
+  const streakBadge =
+    stats.streak >= 3
+      ? `<span class="quiz-streak-pill hot">🔥 ${stats.streak}er-Serie · +3 Züge!</span>`
+      : stats.streak > 0
+        ? `<span class="quiz-streak-pill">🔥 Serie: ${stats.streak}</span>`
+        : `<span class="quiz-streak-pill">+2 Züge / richtig</span>`;
+
+  const progressDots = isUnlock
+    ? `<div class="quiz-progress-text">Lern-Ziel: <strong>${Math.min(game.quizCorrectInLevel, QUIZ_GOAL_PER_LEVEL)} / ${QUIZ_GOAL_PER_LEVEL} ✓</strong></div>`
+    : `<div class="quiz-dots">${state.questions
+        .map((_, idx) => {
+          const cls = idx < state.index ? 'done' : idx === state.index ? 'active' : '';
+          return `<span class="q-dot ${cls}"></span>`;
+        })
+        .join('')} <small>Frage ${state.index + 1}/${state.questions.length}</small></div>`;
+
+  const isTrueFalse = item.kind === 'truefalse';
+  const doneRound = isUnlock
+    ? remainingForUnlock === 0
+    : state.index === state.questions.length - 1;
 
   overlay.innerHTML = `<section class="grammar-dialog" role="dialog" aria-modal="true" aria-labelledby="grammar-title">
     <div class="grammar-dialog-inner">
-      <div class="quiz-label">${esc(headerLabel)}</div>
-      <div class="challenge-progress">Frage ${state.index + 1} von ${state.questions.length} <span>⭐ ${game.score} Punkte</span></div>
-      <h2 id="grammar-title">${esc(item.q)}</h2>
-      <div class="answers">
+      <div class="quiz-top-strip">
+        <span class="quiz-mode-chip">${esc(modeTitle)}</span>
+        ${streakBadge}
+      </div>
+
+      <div class="challenge-progress">
+        ${progressDots}
+        <span class="quiz-topic-chip">${kindBadgeLabel(item.kind)} · ${esc(item.topic)}</span>
+      </div>
+
+      <h2 id="grammar-title" class="quiz-prompt">${renderQuestionPrompt(item, state)}</h2>
+
+      <div class="answers ${isTrueFalse ? 'answers-tf' : ''}">
         ${item.choices
           .map((choice, index) => {
             let cls = 'answer';
+            if (isTrueFalse) cls += index === 0 ? ' tf-true' : ' tf-false';
             if (state.answered) {
               if (index === item.answer) cls += ' correct';
               else if (index === state.chosenIndex) cls += ' wrong';
             }
-            return `<button class="${cls}" data-challenge-answer="${index}" ${state.answered ? 'disabled' : ''}>${esc(choice)}</button>`;
+            const prefix = isTrueFalse ? (index === 0 ? '✓ ' : '✗ ') : '';
+            return `<button class="${cls}" data-challenge-answer="${index}" ${state.answered ? 'disabled' : ''}>${prefix}${esc(choice)}</button>`;
           })
           .join('')}
       </div>
+
       ${
         state.answered
           ? `<div class="explain ${state.wasCorrect ? 'good' : 'bad'}">
-              <strong>${state.wasCorrect ? 'Richtig! +25 Punkte' : 'Die richtige Antwort: ' + esc(item.choices[item.answer])}</strong>
+              <strong>${
+                state.wasCorrect
+                  ? `Super richtig! +${state.lastPointsGain} Punkte${
+                      !isUnlock ? ` · +${state.lastMovesGain} Züge` : ' · Lern-Ziel +1 ✓'
+                    }`
+                  : `Noch nicht ganz – richtig ist: „${esc(item.choices[item.answer])}“`
+              }</strong>
               <p>${esc(item.why)}</p>
             </div>
-            <button class="primary challenge-next" data-challenge-next>${state.index === state.questions.length - 1 ? 'Fertig' : 'Weiter'} →</button>`
+            <button class="primary challenge-next" data-challenge-next>${
+              doneRound
+                ? isUnlock
+                  ? 'Level abschließen 🏆'
+                  : state.earnedMoves > 0
+                    ? `Weiter (+${state.earnedMoves} Züge) →`
+                    : 'Zurück zum Spiel →'
+                : 'Nächste Aufgabe →'
+            }</button>`
+          : ''
+      }
+
+      ${
+        isUnlock
+          ? `<button class="quiet quiz-abort" data-quiz-abort>Abbrechen &amp; zur Level-Karte</button>`
           : ''
       }
     </div>
   </section>`;
+
+  overlay.querySelector('[data-quiz-abort]')?.addEventListener('click', () => {
+    overlay.remove();
+    state.resolve();
+    sagaMap();
+  });
 
   if (!state.answered) {
     overlay.querySelectorAll('[data-challenge-answer]').forEach((button) => {
@@ -2187,11 +2418,29 @@ function renderGrammarChallenge(state) {
         stats.correct += Number(correct);
         stats.streak = correct ? stats.streak + 1 : 0;
         writeJson('dc-stats', stats);
+
         if (correct) {
-          game.score += 25;
+          const movesGain = stats.streak >= 3 ? 3 : 2;
+          const ptsGain = stats.streak >= 3 ? 35 : 25;
+          state.correctCount++;
+          state.earnedMoves += movesGain;
+          state.lastMovesGain = movesGain;
+          state.lastPointsGain = ptsGain;
+          game.quizCorrectInLevel++;
+          game.score += ptsGain;
           playSfx('star', settings);
+          vibrate(22, settings);
         } else {
+          state.lastMovesGain = 0;
+          state.lastPointsGain = 0;
           playSfx('wrong', settings);
+          vibrate([15, 25, 15], settings);
+          // In unlock mode, wrong answers do not count — append a fresh question so player must solve required tasks!
+          if (isUnlock) {
+            const seenInRound = new Set(state.questions.map((q) => q.q));
+            const extra = pickQuizQuestions(profile.band, 1, seenInRound);
+            if (extra.length) state.questions.push(extra[0]);
+          }
         }
 
         renderGrammarChallenge(state);
@@ -2206,7 +2455,7 @@ function renderGrammarChallenge(state) {
         state.resolve();
         return;
       }
-      if (state.index < state.questions.length - 1) {
+      if (!doneRound && state.index < state.questions.length - 1) {
         state.index++;
         state.answered = false;
         state.chosenIndex = null;
@@ -2214,7 +2463,7 @@ function renderGrammarChallenge(state) {
         return;
       }
       overlay.remove();
-      finishQuizReward(state.mode, state.session);
+      finishQuizReward(state);
       state.resolve();
     };
     nextBtn.focus();
