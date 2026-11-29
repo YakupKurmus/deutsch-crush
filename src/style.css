@@ -1002,8 +1002,35 @@ select:focus {
   background-repeat: no-repeat;
 }
 
-.mini-sprite { width: 40px; height: 40px; }
-.hud-sprite { width: 22px; height: 22px; flex-shrink: 0; }
+.mini-sprite {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 2px solid #ffffffdd;
+  box-shadow: 0 2px 6px #00000018;
+}
+
+.hud-sprite {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1.5px solid #ffffffdd;
+  flex-shrink: 0;
+}
+
+/* 12 unique solid character colors — each color used strictly once */
+.tile.tile-char-0, .sprite-bg-0 { background-color: #ef6b6e; border-color: #c74246; }
+.tile.tile-char-1, .sprite-bg-1 { background-color: #58c47a; border-color: #2c914d; }
+.tile.tile-char-2, .sprite-bg-2 { background-color: #f6d54a; border-color: #c9a21a; }
+.tile.tile-char-3, .sprite-bg-3 { background-color: #5b98eb; border-color: #2e6bc0; }
+.tile.tile-char-4, .sprite-bg-4 { background-color: #f28ec2; border-color: #c75a94; }
+.tile.tile-char-5, .sprite-bg-5 { background-color: #9f7aea; border-color: #6d47bd; }
+.tile.tile-char-6, .sprite-bg-6 { background-color: #f59742; border-color: #c76918; }
+.tile.tile-char-7, .sprite-bg-7 { background-color: #3cc9d4; border-color: #16939e; }
+.tile.tile-char-8, .sprite-bg-8 { background-color: #b5db4f; border-color: #7ea320; }
+.tile.tile-char-9, .sprite-bg-9 { background-color: #6d75d6; border-color: #4149a8; }
+.tile.tile-char-10, .sprite-bg-10 { background-color: #c9885b; border-color: #96552a; }
+.tile.tile-char-11, .sprite-bg-11 { background-color: #8899ad; border-color: #58697d; }
 
 .mini-sprite.char-6, .mini-sprite.char-7, .mini-sprite.char-8,
 .mini-sprite.char-9, .mini-sprite.char-10, .mini-sprite.char-11,
@@ -1334,11 +1361,11 @@ body:has(#app.game-screen) {
   min-width: 0;
   min-height: 0;
   padding: 0;
-  border: 1px solid #ffffffa8;
+  border: 2px solid #ffffffa8;
   border-radius: 13px;
   outline: 0;
   background: #ffffff7a;
-  box-shadow: inset 0 1px 0 #ffffffcc, 0 2px 4px #1d352a0e;
+  box-shadow: inset 0 2px 0 #ffffff55, inset 0 -2px 0 #0000001a, 0 2px 4px #1d352a16;
   overflow: visible;
   cursor: pointer;
   transform-style: preserve-3d;
@@ -1355,26 +1382,43 @@ body:has(#app.game-screen) {
   cursor: default;
 }
 
-/* 1) Eis-Feld (Jelly under swappable tile) */
+/* 1) Eis-Feld (Jelly under swappable tile — keeps character solid color visible inside icy crystal frame) */
 .tile.jelly-1 {
-  background: linear-gradient(145deg, #d7f5ffcc, #9de0f8cc);
-  border: 2px solid #ffffffdd;
-  box-shadow: inset 0 2px 6px #ffffffcc, 0 0 0 1px #54bce366;
+  border: 2.5px solid #e6fbff;
+  box-shadow:
+    inset 0 0 0 3px #7ae4ffaa,
+    inset 0 0 12px #d9f8ffcc,
+    0 0 0 2px #36b5e5;
+}
+
+.tile.jelly-1::after {
+  content: '🧊';
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  font-size: clamp(9px, 2.2vw, 11px);
+  filter: drop-shadow(0 1px 2px #094a6e99);
+  pointer-events: none;
 }
 
 .tile.jelly-2 {
-  background: linear-gradient(145deg, #9ce6ffeb, #4db4e8eb);
-  border: 2.5px solid #e6fbff;
-  box-shadow: inset 0 3px 8px #ffffffcc, inset 0 -3px 6px #186ea366, 0 0 0 1.5px #2284bd88;
+  border: 3px solid #ffffff;
+  box-shadow:
+    inset 0 0 0 5px #38b8f0d8,
+    inset 0 0 16px #bff2ffe6,
+    0 0 0 2.5px #0f76b5;
 }
 
 .tile.jelly-2::after {
-  content: '❄';
+  content: '❄2';
   position: absolute;
   top: 2px;
-  right: 4px;
-  font-size: clamp(9px, 2.2vw, 12px);
-  color: #ffffffdd;
+  right: 3px;
+  padding: 0 3px;
+  border-radius: 5px;
+  background: #0f76b5e6;
+  font: 800 clamp(8px, 2vw, 10px)/1.3 'DM Sans', sans-serif;
+  color: #ffffff;
   pointer-events: none;
 }
 
@@ -1627,9 +1671,10 @@ body:has(#app.game-screen) {
 .char-11 { background-position: 100% 100%; }
 
 .tile.selected {
-  background: #fff9dbe0;
-  border-color: #f3b82e;
-  box-shadow: 0 0 0 2px #f6c44380;
+  z-index: 6;
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2.5px #ffffff, 0 0 0 5px #f6b723, 0 6px 14px #00000033;
+  transform: scale(1.04);
 }
 
 .tile.selected .character,

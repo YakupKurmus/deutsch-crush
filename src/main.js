@@ -677,7 +677,7 @@ function openLevelBrief(levelId) {
               ? `<div class="brief-collect-row">${Object.entries(level.goal.targets)
                   .map(([name, count]) => {
                     const idx = CHARACTERS.indexOf(name);
-                    return `<div class="brief-collect-item"><span class="mini-sprite char-${idx}" aria-hidden="true"></span><strong>${count}×</strong><span>${esc(name)}</span></div>`;
+                    return `<div class="brief-collect-item"><span class="mini-sprite sprite-bg-${idx} char-${idx}" aria-hidden="true"></span><strong>${count}×</strong><span>${esc(name)}</span></div>`;
                   })
                   .join('')}</div>`
               : `<div class="brief-goal-main"><span>${goalIconBadge(level)}</span> <strong>${esc(goalSummaryText(level))}</strong></div>`
@@ -939,7 +939,7 @@ function renderGoalHud(state) {
     .map(([name, need]) => {
       const idx = CHARACTERS.indexOf(name);
       const left = Math.max(0, need - (state.collected[name] || 0));
-      return `<span class="goal-chip ${left === 0 ? 'goal-done' : ''}"><span class="hud-sprite char-${idx}" aria-hidden="true"></span><strong>${left === 0 ? '✓' : left}</strong></span>`;
+      return `<span class="goal-chip ${left === 0 ? 'goal-done' : ''}"><span class="hud-sprite sprite-bg-${idx} char-${idx}" aria-hidden="true"></span><strong>${left === 0 ? '✓' : left}</strong></span>`;
     })
     .join('')}</div>`;
 }
@@ -1226,6 +1226,7 @@ function renderGame(note = '') {
 
               const classes = [
                 'tile',
+                sprite >= 0 ? `tile-char-${sprite}` : '',
                 jellyLayer ? `jelly-${jellyLayer}` : '',
                 cageLayer ? `has-cage` : '',
                 iceCardLayer ? `has-icecard` : '',
