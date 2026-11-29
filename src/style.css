@@ -1018,19 +1018,19 @@ select:focus {
   flex-shrink: 0;
 }
 
-/* 12 unique solid character colors — each color used strictly once */
-.tile.tile-char-0, .sprite-bg-0 { background-color: #ef6b6e; border-color: #c74246; }
-.tile.tile-char-1, .sprite-bg-1 { background-color: #58c47a; border-color: #2c914d; }
-.tile.tile-char-2, .sprite-bg-2 { background-color: #f6d54a; border-color: #c9a21a; }
-.tile.tile-char-3, .sprite-bg-3 { background-color: #5b98eb; border-color: #2e6bc0; }
-.tile.tile-char-4, .sprite-bg-4 { background-color: #f28ec2; border-color: #c75a94; }
-.tile.tile-char-5, .sprite-bg-5 { background-color: #9f7aea; border-color: #6d47bd; }
-.tile.tile-char-6, .sprite-bg-6 { background-color: #f59742; border-color: #c76918; }
-.tile.tile-char-7, .sprite-bg-7 { background-color: #3cc9d4; border-color: #16939e; }
-.tile.tile-char-8, .sprite-bg-8 { background-color: #b5db4f; border-color: #7ea320; }
-.tile.tile-char-9, .sprite-bg-9 { background-color: #6d75d6; border-color: #4149a8; }
-.tile.tile-char-10, .sprite-bg-10 { background-color: #c9885b; border-color: #96552a; }
-.tile.tile-char-11, .sprite-bg-11 { background-color: #8899ad; border-color: #58697d; }
+/* 12 unique 50%-transparent solid character colors — each color used strictly once */
+.tile.tile-char-0, .sprite-bg-0 { background-color: #ef6b6e80; border-color: #c74246aa; }
+.tile.tile-char-1, .sprite-bg-1 { background-color: #58c47a80; border-color: #2c914daa; }
+.tile.tile-char-2, .sprite-bg-2 { background-color: #f6d54a80; border-color: #c9a21aaa; }
+.tile.tile-char-3, .sprite-bg-3 { background-color: #5b98eb80; border-color: #2e6bc0aa; }
+.tile.tile-char-4, .sprite-bg-4 { background-color: #f28ec280; border-color: #c75a94aa; }
+.tile.tile-char-5, .sprite-bg-5 { background-color: #9f7aea80; border-color: #6d47bdaa; }
+.tile.tile-char-6, .sprite-bg-6 { background-color: #f5974280; border-color: #c76918aa; }
+.tile.tile-char-7, .sprite-bg-7 { background-color: #3cc9d480; border-color: #16939eaa; }
+.tile.tile-char-8, .sprite-bg-8 { background-color: #b5db4f80; border-color: #7ea320aa; }
+.tile.tile-char-9, .sprite-bg-9 { background-color: #6d75d680; border-color: #4149a8aa; }
+.tile.tile-char-10, .sprite-bg-10 { background-color: #c9885b80; border-color: #96552aaa; }
+.tile.tile-char-11, .sprite-bg-11 { background-color: #8899ad80; border-color: #58697daa; }
 
 .mini-sprite.char-6, .mini-sprite.char-7, .mini-sprite.char-8,
 .mini-sprite.char-9, .mini-sprite.char-10, .mini-sprite.char-11,
@@ -1614,16 +1614,23 @@ body:has(#app.game-screen) {
   cursor: not-allowed;
 }
 
-/* Auto-Hint pulse (Candy Crush idle tip) */
+/* Auto-Hint 3D pulse (Candy Crush idle tip) */
 .tile.hint {
   z-index: 4;
   border-color: #f6b723;
-  box-shadow: 0 0 0 3px #ffd859aa, 0 0 14px #f6b72399;
-  animation: hint-pulse 0.9s ease-in-out infinite alternate;
+  box-shadow: 0 0 0 3px #ffd859bb, 0 0 16px #f6b723aa;
+  animation: hint-pulse 0.95s ease-in-out infinite alternate;
+}
+
+@media (hover: hover) {
+  .tile:not(.blocked):not(.concrete-tile):not(.has-cage):not(.has-icecard):hover {
+    transform: perspective(650px) translateY(-2px) translateZ(10px) rotateX(-8deg) scale(1.03);
+    box-shadow: inset 0 2px 0 #ffffff99, inset 0 -2px 0 #00000018, 0 6px 12px #1d352a26;
+  }
 }
 
 .tile:not(.blocked):not(.concrete-tile):not(.has-cage):not(.has-icecard):active {
-  transform: scale(0.92);
+  transform: perspective(650px) translateY(3px) translateZ(-6px) rotateX(14deg) scale(0.94);
 }
 
 .tile:focus-visible {
@@ -1646,9 +1653,10 @@ body:has(#app.game-screen) {
   background-image: url('./assets/onepiece-3d-cutouts.png');
   background-size: 300% 200%;
   background-repeat: no-repeat;
-  filter: drop-shadow(0 3px 3px #25342940);
+  transform: translateZ(10px);
+  filter: drop-shadow(0 4px 4px #1d2c2448);
   pointer-events: none;
-  transition: transform 0.16s ease, filter 0.16s ease;
+  transition: transform 0.18s cubic-bezier(0.22, 0.85, 0.32, 1), filter 0.18s ease;
 }
 
 .char-0 { background-position: 0% 0%; }
@@ -1673,20 +1681,20 @@ body:has(#app.game-screen) {
 .tile.selected {
   z-index: 6;
   border-color: #ffffff;
-  box-shadow: 0 0 0 2.5px #ffffff, 0 0 0 5px #f6b723, 0 6px 14px #00000033;
-  transform: scale(1.04);
+  box-shadow: 0 0 0 2.5px #ffffff, 0 0 0 5px #f6b723, 0 12px 22px #14251d3d;
+  animation: selected-3d-float 1.15s ease-in-out infinite alternate;
 }
 
 .tile.selected .character,
 .tile.selected .treasure-chest,
 .tile.selected .rocket {
-  transform: translateY(-2px) scale(1.1);
-  filter: drop-shadow(0 0 7px #ffe48d) drop-shadow(0 4px 5px #07150f75);
+  transform: translateY(-3px) translateZ(22px) scale(1.12);
+  filter: drop-shadow(0 0 8px #ffe48d) drop-shadow(0 6px 6px #07150f75);
 }
 
 .tile.falling {
-  animation: piece-fall 0.46s cubic-bezier(0.2, 0.75, 0.3, 1) both;
-  animation-delay: calc(var(--fall-row) * 18ms);
+  animation: piece-fall 0.5s cubic-bezier(0.2, 0.8, 0.28, 1) both;
+  animation-delay: calc(var(--fall-row) * 20ms);
 }
 
 /* =========================================================
@@ -2185,38 +2193,62 @@ body:has(#app.game-screen) {
 .bad { background: #fff0ea; }
 .challenge-next { display: flex; margin: 16px 0 0 auto; min-width: 140px; }
 
-/* Keyframes */
+/* Keyframes (enhanced 3D depth) */
 @keyframes piece-fall {
-  0% { opacity: 0.35; transform: translate3d(0, -135%, 24px) rotateX(36deg) scale(0.8); }
-  75% { opacity: 1; transform: translate3d(0, 6px, 0) rotateX(-6deg) scale(1.04); }
-  100% { transform: translate3d(0, 0, 0) rotateX(0) scale(1); }
+  0% {
+    opacity: 0.25;
+    transform: perspective(700px) translate3d(0, -145%, 40px) rotateX(52deg) scale(0.76);
+  }
+  72% {
+    opacity: 1;
+    transform: perspective(700px) translate3d(0, 7px, 8px) rotateX(-12deg) scale(1.05);
+  }
+  100% {
+    transform: perspective(700px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+  }
 }
-@keyframes rocket-shimmer { from { filter: brightness(0.95); } to { filter: brightness(1.35); } }
-@keyframes chest-glow { from { filter: brightness(1); } to { filter: brightness(1.2) drop-shadow(0 0 5px #ffd55f); } }
-@keyframes pulse-node { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-@keyframes pulse-moves { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes selected-3d-float {
+  0% { transform: perspective(650px) translateY(-3px) translateZ(14px) rotateX(-10deg) rotateY(-6deg) scale(1.05); }
+  100% { transform: perspective(650px) translateY(-5px) translateZ(20px) rotateX(8deg) rotateY(6deg) scale(1.07); }
+}
+@keyframes rocket-shimmer {
+  from { transform: translateZ(12px) scale(0.98); filter: brightness(0.96); }
+  to { transform: translateZ(18px) scale(1.05); filter: brightness(1.32); }
+}
+@keyframes chest-glow {
+  from { transform: translateZ(12px) rotateY(-8deg) scale(0.98); filter: brightness(1); }
+  to { transform: translateZ(20px) rotateY(8deg) scale(1.05); filter: brightness(1.22) drop-shadow(0 0 6px #ffd55f); }
+}
+@keyframes pulse-node {
+  0%, 100% { transform: perspective(500px) translateZ(0) scale(1); }
+  50% { transform: perspective(500px) translateZ(12px) rotateX(-8deg) scale(1.07); }
+}
+@keyframes pulse-moves { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-@keyframes hint-pulse { from { transform: scale(1); } to { transform: scale(1.06); } }
+@keyframes hint-pulse {
+  0% { transform: perspective(650px) translateZ(8px) rotateY(-12deg) scale(1.02); }
+  100% { transform: perspective(650px) translateZ(16px) rotateY(12deg) scale(1.08); }
+}
 @keyframes board-shake {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  25% { transform: translate3d(-4px, 2px, 0); }
-  50% { transform: translate3d(4px, -2px, 0); }
-  75% { transform: translate3d(-2px, 1px, 0); }
+  0%, 100% { transform: perspective(900px) translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg); }
+  25% { transform: perspective(900px) translate3d(-4px, 2px, 0) rotateX(2.2deg) rotateY(-2.2deg); }
+  50% { transform: perspective(900px) translate3d(4px, -2px, 0) rotateX(-2deg) rotateY(2.2deg); }
+  75% { transform: perspective(900px) translate3d(-2px, 1px, 0) rotateX(1deg) rotateY(-1deg); }
 }
 @keyframes fx-burst {
-  0% { transform: translate(0, 0) scale(1.2); opacity: 1; }
-  100% { transform: translate(var(--tx), var(--ty)) scale(0.15); opacity: 0; }
+  0% { transform: translate3d(0, 0, 20px) rotateX(0deg) scale(1.25); opacity: 1; }
+  100% { transform: translate3d(var(--tx), var(--ty), 0) rotateX(220deg) rotateY(180deg) scale(0.15); opacity: 0; }
 }
 @keyframes fx-float-up {
-  0% { transform: translate(-50%, -20%) scale(0.75); opacity: 0; }
-  20% { transform: translate(-50%, -65%) scale(1.1); opacity: 1; }
-  100% { transform: translate(-50%, -175%) scale(0.95); opacity: 0; }
+  0% { transform: translate(-50%, -20%) perspective(500px) rotateX(35deg) scale(0.7); opacity: 0; }
+  22% { transform: translate(-50%, -70%) perspective(500px) rotateX(-8deg) scale(1.14); opacity: 1; }
+  100% { transform: translate(-50%, -185%) perspective(500px) rotateX(0deg) scale(0.95); opacity: 0; }
 }
 @keyframes callout-pop {
-  0% { transform: translate(-50%, -50%) scale(0.4) rotate(-6deg); opacity: 0; }
-  25% { transform: translate(-50%, -50%) scale(1.12) rotate(2deg); opacity: 1; }
-  75% { transform: translate(-50%, -58%) scale(1) rotate(0deg); opacity: 1; }
-  100% { transform: translate(-50%, -90%) scale(0.9); opacity: 0; }
+  0% { transform: translate(-50%, -50%) perspective(700px) rotateX(-55deg) scale(0.38); opacity: 0; }
+  28% { transform: translate(-50%, -50%) perspective(700px) rotateX(10deg) scale(1.14); opacity: 1; }
+  72% { transform: translate(-50%, -58%) perspective(700px) rotateX(0deg) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -95%) perspective(700px) rotateX(25deg) scale(0.88); opacity: 0; }
 }
 @keyframes beam-h {
   0% { transform: scaleX(0.15); opacity: 1; }
@@ -2229,33 +2261,33 @@ body:has(#app.game-screen) {
   100% { transform: scaleY(1.05) scaleX(0.1); opacity: 0; }
 }
 @keyframes confetti-fall {
-  0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
-  100% { transform: translateY(105dvh) rotate(540deg); opacity: 0.7; }
+  0% { transform: translateY(-20px) rotateX(0deg) rotateY(0deg) rotateZ(0deg); opacity: 1; }
+  100% { transform: translateY(105dvh) rotateX(360deg) rotateY(540deg) rotateZ(240deg); opacity: 0.72; }
 }
 @keyframes star-pop {
-  0% { transform: scale(0.2) rotate(-25deg); opacity: 0; }
-  70% { transform: scale(1.25) rotate(8deg); opacity: 1; }
-  100% { transform: scale(1) rotate(0); opacity: 1; }
+  0% { transform: perspective(500px) scale(0.2) rotateY(-180deg) rotateZ(-20deg); opacity: 0; }
+  70% { transform: perspective(500px) scale(1.28) rotateY(18deg) rotateZ(6deg); opacity: 1; }
+  100% { transform: perspective(500px) scale(1) rotateY(0deg) rotateZ(0deg); opacity: 1; }
 }
 @keyframes intro-backdrop { from { opacity: 0; } to { opacity: 1; } }
 @keyframes level-enter {
-  0% { opacity: 0; transform: translate3d(0, -60px, -200px) rotateX(45deg) scale(0.6); }
-  65% { opacity: 1; transform: translate3d(0, 5px, 20px) rotateX(-6deg) scale(1.07); }
-  100% { transform: translate3d(0, 0, 0) rotateX(0) scale(1); }
+  0% { opacity: 0; transform: perspective(900px) translate3d(0, -60px, -220px) rotateX(48deg) scale(0.58); }
+  65% { opacity: 1; transform: perspective(900px) translate3d(0, 5px, 24px) rotateX(-8deg) scale(1.07); }
+  100% { transform: perspective(900px) translate3d(0, 0, 0) rotateX(0) scale(1); }
 }
 @keyframes menu-pop {
-  from { opacity: 0; transform: translateY(-5px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: perspective(800px) translateY(-8px) rotateX(-12deg) scale(0.95); }
+  to { opacity: 1; transform: perspective(800px) translateY(0) rotateX(0deg) scale(1); }
 }
 @keyframes answer-correct {
-  0% { transform: perspective(500px) rotateX(0) scale(1); }
-  45% { transform: perspective(500px) rotateX(-12deg) translateY(-5px) scale(1.02); }
-  100% { transform: perspective(500px) rotateX(0) scale(1); }
+  0% { transform: perspective(550px) rotateX(0) scale(1); }
+  45% { transform: perspective(550px) rotateX(-16deg) translateY(-5px) scale(1.03); }
+  100% { transform: perspective(550px) rotateX(0) scale(1); }
 }
 @keyframes answer-wrong {
-  0%, 100% { transform: translateX(0) rotateY(0); }
-  25% { transform: translateX(-7px) rotateY(-5deg); }
-  70% { transform: translateX(6px) rotateY(5deg); }
+  0%, 100% { transform: perspective(550px) translateX(0) rotateY(0); }
+  25% { transform: perspective(550px) translateX(-7px) rotateY(-10deg); }
+  70% { transform: perspective(550px) translateX(6px) rotateY(10deg); }
 }
 
 /* Mobile & small screens */

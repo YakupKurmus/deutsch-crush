@@ -1945,51 +1945,58 @@ function animateTiles(indices, kind) {
   const motions = tiles.map((tile, index) => {
     const dx = index === 0 ? stepX : -stepX;
     const dy = index === 0 ? stepY : -stepY;
+    const horiz = Math.abs(dx) >= Math.abs(dy);
+    const tiltSign = horiz ? Math.sign(dx || 1) : -Math.sign(dy || 1);
+    const rotAxis = horiz ? 'rotateY' : 'rotateX';
     let frames;
 
     if (kind === 'match') {
       frames = [
-        { transform: 'scale(1) rotate(0)', opacity: 1, filter: 'brightness(1)' },
-        { transform: 'scale(1.2) rotate(5deg)', opacity: 1, filter: 'brightness(1.65)' },
-        { transform: 'scale(.12) rotate(-12deg)', opacity: 0, filter: 'brightness(2)' },
+        { transform: 'perspective(650px) translate3d(0,0,0) rotateX(0deg) rotateY(0deg) scale(1)', opacity: 1, filter: 'brightness(1)' },
+        { transform: 'perspective(650px) translate3d(0,-4px,42px) rotateX(-16deg) rotateY(22deg) scale(1.22)', opacity: 1, filter: 'brightness(1.75)', offset: 0.42 },
+        { transform: 'perspective(650px) translate3d(0,0,12px) rotateX(28deg) rotateY(170deg) scale(0.1)', opacity: 0, filter: 'brightness(2.1)' },
       ];
     } else if (kind === 'locked') {
       frames = [
-        { transform: 'translate3d(0,0,0) rotate(0deg)' },
-        { transform: 'translate3d(-5px,0,0) rotate(-4deg)', offset: 0.22 },
-        { transform: 'translate3d(5px,0,0) rotate(4deg)', offset: 0.5 },
-        { transform: 'translate3d(-3px,0,0) rotate(-2deg)', offset: 0.75 },
-        { transform: 'translate3d(0,0,0) rotate(0deg)' },
+        { transform: 'perspective(650px) translate3d(0,0,0) rotateY(0deg)' },
+        { transform: 'perspective(650px) translate3d(-5px,0,10px) rotateY(-22deg)', offset: 0.22 },
+        { transform: 'perspective(650px) translate3d(5px,0,10px) rotateY(22deg)', offset: 0.5 },
+        { transform: 'perspective(650px) translate3d(-3px,0,4px) rotateY(-12deg)', offset: 0.76 },
+        { transform: 'perspective(650px) translate3d(0,0,0) rotateY(0deg)' },
       ];
     } else if (kind === 'wrong') {
       frames = neighbors
         ? [
-            { transform: 'translate3d(0,0,0) scale(1)' },
-            { transform: `translate3d(${dx * 0.45}px,${dy * 0.45}px,0) scale(1.06)`, offset: 0.5 },
-            { transform: 'translate3d(0,0,0) scale(1)' },
+            { transform: 'perspective(650px) translate3d(0,0,0) rotateX(0deg) rotateY(0deg) scale(1)' },
+            { transform: `perspective(650px) translate3d(${dx * 0.48}px,${dy * 0.48}px,${index === 0 ? 22 : -10}px) ${rotAxis}(${tiltSign * 22}deg) scale(${index === 0 ? 1.08 : 0.96})`, offset: 0.48 },
+            { transform: `perspective(650px) translate3d(${dx * -0.08}px,${dy * -0.08}px,4px) ${rotAxis}(${-tiltSign * 8}deg) scale(0.98)`, offset: 0.78 },
+            { transform: 'perspective(650px) translate3d(0,0,0) rotateX(0deg) rotateY(0deg) scale(1)' },
           ]
         : [
-            { transform: 'translate3d(0,0,0)' },
-            { transform: 'translate3d(-6px,0,0)', offset: 0.25 },
-            { transform: 'translate3d(6px,0,0)', offset: 0.7 },
-            { transform: 'translate3d(0,0,0)' },
+            { transform: 'perspective(650px) translate3d(0,0,0) rotateY(0deg)' },
+            { transform: 'perspective(650px) translate3d(-6px,0,8px) rotateY(-18deg)', offset: 0.25 },
+            { transform: 'perspective(650px) translate3d(6px,0,8px) rotateY(18deg)', offset: 0.7 },
+            { transform: 'perspective(650px) translate3d(0,0,0) rotateY(0deg)' },
           ];
     } else {
+      const zPeak = index === 0 ? 36 : -18;
+      const scalePeak = index === 0 ? 1.12 : 0.92;
       frames = [
-        { transform: 'translate3d(0,0,0) scale(1)' },
-        { transform: `translate3d(${dx}px,${dy}px,0) scale(1.06)` },
+        { transform: 'perspective(700px) translate3d(0,0,0) rotateX(0deg) rotateY(0deg) scale(1)' },
+        { transform: `perspective(700px) translate3d(${dx * 0.52}px,${dy * 0.52}px,${zPeak}px) ${rotAxis}(${tiltSign * 24}deg) scale(${scalePeak})`, offset: 0.5 },
+        { transform: `perspective(700px) translate3d(${dx}px,${dy}px,0) rotateX(0deg) rotateY(0deg) scale(1)` },
       ];
     }
 
     return tile
       .animate(frames, {
-        duration: kind === 'wrong' ? 340 : kind === 'locked' ? 300 : kind === 'match' ? 300 : 190,
+        duration: kind === 'wrong' ? 380 : kind === 'locked' ? 320 : kind === 'match' ? 340 : 230,
         easing:
           kind === 'wrong' || kind === 'locked'
-            ? 'cubic-bezier(.2,.8,.2,1)'
+            ? 'cubic-bezier(.22,.85,.32,1)'
             : kind === 'match'
-              ? 'cubic-bezier(.4,0,.8,1)'
-              : 'cubic-bezier(.2,.7,.2,1)',
+              ? 'cubic-bezier(.38,0,.78,1)'
+              : 'cubic-bezier(.25,.8,.25,1)',
         fill: kind === 'swap' ? 'forwards' : 'none',
       })
       .finished.catch(() => {});
