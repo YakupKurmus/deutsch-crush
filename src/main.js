@@ -374,28 +374,30 @@ function renderGame(note = '') {
         : ''
     }
 
-    <div class="gameboard" aria-label="Spielfeld mit 5 Spalten und 7 Reihen">
-      ${game.board
-        .map((fruit, i) => {
-          const sprite = CHARACTERS.indexOf(fruit);
-          const isChest = fruit === CHEST;
-          const label = isChest
-            ? 'Schatztruhe'
-            : fruit === ROCKET_H
-              ? 'Zeilenrakete'
-              : fruit === ROCKET_V
-                ? 'Spaltenrakete'
-                : CHARACTERS[sprite];
-          const inner = isChest
-            ? '<span class="treasure-chest" aria-hidden="true"><i></i></span>'
-            : isRocket(fruit)
-              ? `<span class="rocket ${fruit === ROCKET_H ? 'rocket-horizontal' : 'rocket-vertical'}" aria-hidden="true"><i></i></span>`
-              : `<span class="character char-${sprite}" aria-hidden="true"></span>`;
-          return `<button class="tile ${game.selected === i ? 'selected' : ''} ${game.falling?.has(i) ? 'falling' : ''} ${isChest ? 'chest-tile' : ''}" data-tile="${i}" style="--fall-row:${Math.floor(i / COLS)}" aria-label="${label} in Reihe ${Math.floor(i / COLS) + 1}, Spalte ${(i % COLS) + 1}" ${game.locked ? 'disabled' : ''}>${inner}</button>`;
-        })
-        .join('')}
+    <div class="board-stage">
+      <div class="gameboard" aria-label="Spielfeld mit 5 Spalten und 7 Reihen">
+        ${game.board
+          .map((fruit, i) => {
+            const sprite = CHARACTERS.indexOf(fruit);
+            const isChest = fruit === CHEST;
+            const label = isChest
+              ? 'Schatztruhe'
+              : fruit === ROCKET_H
+                ? 'Zeilenrakete'
+                : fruit === ROCKET_V
+                  ? 'Spaltenrakete'
+                  : CHARACTERS[sprite];
+            const inner = isChest
+              ? '<span class="treasure-chest" aria-hidden="true"><i></i></span>'
+              : isRocket(fruit)
+                ? `<span class="rocket ${fruit === ROCKET_H ? 'rocket-horizontal' : 'rocket-vertical'}" aria-hidden="true"><i></i></span>`
+                : `<span class="character char-${sprite}" aria-hidden="true"></span>`;
+            return `<button class="tile ${game.selected === i ? 'selected' : ''} ${game.falling?.has(i) ? 'falling' : ''} ${isChest ? 'chest-tile' : ''}" data-tile="${i}" style="--fall-row:${Math.floor(i / COLS)}" aria-label="${label} in Reihe ${Math.floor(i / COLS) + 1}, Spalte ${(i % COLS) + 1}" ${game.locked ? 'disabled' : ''}>${inner}</button>`;
+          })
+          .join('')}
+      </div>
     </div>
-    <div class="visually-hidden" aria-live="polite">${esc(note || game.notice || 'Wähle eine Figur und dann ein Nachbarfeld.')}</div>
+    <div class="game-notice" aria-live="polite">${esc(note || game.notice || 'Wähle eine Figur und dann ein Nachbarfeld.')}</div>
   </section>`);
 
   game.falling?.clear();
@@ -970,30 +972,32 @@ function renderGrammarChallenge(state) {
       : `${state.advanceLevel ? 'NÄCHSTES LEVEL' : 'MISCHEN FREISCHALTEN'} · ${item.topic.toUpperCase()}`;
 
   overlay.innerHTML = `<section class="grammar-dialog" role="dialog" aria-modal="true" aria-labelledby="grammar-title">
-    <div class="quiz-label">${esc(headerLabel)}</div>
-    <div class="challenge-progress">Frage ${state.index + 1} von ${state.questions.length} <span>⭐ ${game.score} Punkte</span></div>
-    <h2 id="grammar-title">${esc(item.q)}</h2>
-    <div class="answers">
-      ${item.choices
-        .map((choice, index) => {
-          let cls = 'answer';
-          if (state.answered) {
-            if (index === item.answer) cls += ' correct';
-            else if (index === state.chosenIndex) cls += ' wrong';
-          }
-          return `<button class="${cls}" data-challenge-answer="${index}" ${state.answered ? 'disabled' : ''}>${esc(choice)}</button>`;
-        })
-        .join('')}
+    <div class="grammar-dialog-inner">
+      <div class="quiz-label">${esc(headerLabel)}</div>
+      <div class="challenge-progress">Frage ${state.index + 1} von ${state.questions.length} <span>⭐ ${game.score} Punkte</span></div>
+      <h2 id="grammar-title">${esc(item.q)}</h2>
+      <div class="answers">
+        ${item.choices
+          .map((choice, index) => {
+            let cls = 'answer';
+            if (state.answered) {
+              if (index === item.answer) cls += ' correct';
+              else if (index === state.chosenIndex) cls += ' wrong';
+            }
+            return `<button class="${cls}" data-challenge-answer="${index}" ${state.answered ? 'disabled' : ''}>${esc(choice)}</button>`;
+          })
+          .join('')}
+      </div>
+      ${
+        state.answered
+          ? `<div class="explain ${state.wasCorrect ? 'good' : 'bad'}">
+              <strong>${state.wasCorrect ? 'Richtig! +25 Punkte' : 'Die richtige Antwort: ' + esc(item.choices[item.answer])}</strong>
+              <p>${esc(item.why)}</p>
+            </div>
+            <button class="primary challenge-next" data-challenge-next>${state.index === state.questions.length - 1 ? 'Fertig' : 'Weiter'} →</button>`
+          : ''
+      }
     </div>
-    ${
-      state.answered
-        ? `<div class="explain ${state.wasCorrect ? 'good' : 'bad'}">
-            <strong>${state.wasCorrect ? 'Richtig! +25 Punkte' : 'Die richtige Antwort: ' + esc(item.choices[item.answer])}</strong>
-            <p>${esc(item.why)}</p>
-          </div>
-          <button class="primary challenge-next" data-challenge-next>${state.index === state.questions.length - 1 ? 'Fertig' : 'Weiter'} →</button>`
-        : ''
-    }
   </section>`;
 
   if (!state.answered) {
