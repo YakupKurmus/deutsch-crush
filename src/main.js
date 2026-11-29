@@ -1,4 +1,6 @@
 import './style.css';
+import { CHARACTERS, CHAPTERS, LEVELS, bands, exercises } from './levels.js';
+import { playSfx, vibrate, syncMusic } from './audio.js';
 
 const COLS = 5;
 const ROWS = 7;
@@ -7,255 +9,18 @@ const CHEST = 'treasure-chest';
 const ROCKET_H = 'horizontal-rocket';
 const ROCKET_V = 'vertical-rocket';
 const BLOCKED = 'blocked';
+const CONCRETE_1 = 'concrete-1';
+const CONCRETE_2 = 'concrete-2';
 const MATCHES_PER_QUIZ = 30;
 const MOVE_BONUS_POINTS = 50;
 
-const CHARACTERS = [
-  'Luffy',
-  'Zoro',
-  'Nami',
-  'Sanji',
-  'Chopper',
-  'Robin',
-  'Usopp',
-  'Franky',
-  'Brook',
-  'Jinbe',
-  'Portgas D. Ace',
-  'Trafalgar Law',
-];
-
-const CHAPTERS = [
-  { id: 0, name: 'Wort-Wiese', subtitle: 'Einstieg & erste Kombos', theme: 'meadow', icon: '🌿' },
-  { id: 1, name: 'Satz-Strand', subtitle: 'Eis-Felder & Spezial-Bretter', theme: 'beach', icon: '🌊' },
-  { id: 2, name: 'Grammatik-Gipfel', subtitle: 'Meister-Runden & Doppel-Eis', theme: 'summit', icon: '⛰️' },
-];
-
-const LEVELS = [
-  // Kapitel 1: Wort-Wiese
-  {
-    id: 1,
-    chapter: 0,
-    title: 'Erster Schritt',
-    moves: 15,
-    characters: ['Luffy', 'Zoro', 'Nami', 'Sanji', 'Chopper'],
-    goal: { type: 'score', target: 300 },
-    stars: [300, 520, 780],
-    blocked: [],
-    jelly: {},
-  },
-  {
-    id: 2,
-    chapter: 0,
-    title: 'Crew-Sammler',
-    moves: 16,
-    characters: ['Luffy', 'Zoro', 'Nami', 'Sanji', 'Chopper'],
-    goal: { type: 'collect', targets: { Luffy: 10, Chopper: 10 } },
-    stars: [350, 620, 920],
-    blocked: [],
-    jelly: {},
-  },
-  {
-    id: 3,
-    chapter: 0,
-    title: 'Erstes Eis',
-    moves: 18,
-    characters: ['Luffy', 'Zoro', 'Nami', 'Sanji', 'Chopper'],
-    goal: { type: 'jelly' },
-    stars: [400, 720, 1050],
-    blocked: [],
-    jelly: { 11: 1, 12: 1, 13: 1, 16: 1, 17: 1, 18: 1, 21: 1, 22: 1, 23: 1 },
-  },
-  {
-    id: 4,
-    chapter: 0,
-    title: 'Eckenschnitt',
-    moves: 18,
-    characters: ['Luffy', 'Zoro', 'Nami', 'Sanji', 'Chopper', 'Robin'],
-    goal: { type: 'score', target: 550 },
-    stars: [550, 880, 1250],
-    blocked: [0, 4, 30, 34],
-    jelly: {},
-  },
-  {
-    id: 5,
-    chapter: 0,
-    title: 'Wiesen-Finale',
-    moves: 20,
-    characters: ['Luffy', 'Zoro', 'Nami', 'Sanji', 'Chopper', 'Robin'],
-    goal: { type: 'jelly' },
-    stars: [520, 880, 1300],
-    blocked: [0, 4, 30, 34],
-    jelly: { 6: 1, 8: 1, 11: 1, 12: 2, 13: 1, 16: 2, 17: 2, 18: 2, 21: 1, 22: 1, 23: 1, 27: 1 },
-  },
-
-  // Kapitel 2: Satz-Strand
-  {
-    id: 6,
-    chapter: 1,
-    title: 'Strand-Treffen',
-    moves: 18,
-    characters: ['Luffy', 'Zoro', 'Nami', 'Robin', 'Usopp'],
-    goal: { type: 'collect', targets: { Zoro: 12, Nami: 12 } },
-    stars: [480, 820, 1180],
-    blocked: [17],
-    jelly: {},
-  },
-  {
-    id: 7,
-    chapter: 1,
-    title: 'Sanduhr',
-    moves: 20,
-    characters: ['Luffy', 'Zoro', 'Nami', 'Robin', 'Usopp', 'Franky'],
-    goal: { type: 'jelly' },
-    stars: [580, 950, 1380],
-    blocked: [15, 19],
-    jelly: { 6: 1, 7: 1, 8: 1, 11: 1, 12: 2, 13: 1, 16: 1, 17: 2, 18: 1, 21: 1, 22: 2, 23: 1, 27: 1 },
-  },
-  {
-    id: 8,
-    chapter: 1,
-    title: 'Punkte-Welle',
-    moves: 18,
-    characters: ['Luffy', 'Sanji', 'Chopper', 'Usopp', 'Franky'],
-    goal: { type: 'score', target: 800 },
-    stars: [800, 1200, 1650],
-    blocked: [0, 4, 30, 34],
-    jelly: {},
-  },
-  {
-    id: 9,
-    chapter: 1,
-    title: 'Doppel-Eis',
-    moves: 22,
-    characters: ['Luffy', 'Zoro', 'Nami', 'Sanji', 'Franky', 'Brook'],
-    goal: { type: 'jelly' },
-    stars: [650, 1050, 1500],
-    blocked: [0, 4, 30, 34],
-    jelly: { 7: 1, 11: 2, 12: 2, 13: 2, 16: 1, 17: 2, 18: 1, 21: 2, 22: 2, 23: 2, 27: 1 },
-  },
-  {
-    id: 10,
-    chapter: 1,
-    title: 'Strand-Finale',
-    moves: 22,
-    characters: ['Sanji', 'Robin', 'Usopp', 'Franky', 'Brook', 'Jinbe'],
-    goal: { type: 'collect', targets: { Sanji: 12, Robin: 12, Usopp: 10 } },
-    stars: [720, 1150, 1620],
-    blocked: [0, 4, 17, 30, 34],
-    jelly: {},
-  },
-
-  // Kapitel 3: Grammatik-Gipfel
-  {
-    id: 11,
-    chapter: 2,
-    title: 'Gipfel-Kreuz',
-    moves: 22,
-    characters: ['Luffy', 'Zoro', 'Brook', 'Jinbe', 'Portgas D. Ace'],
-    goal: { type: 'jelly' },
-    stars: [750, 1150, 1620],
-    blocked: [0, 4, 30, 34],
-    jelly: {
-      2: 1, 7: 1, 10: 1, 11: 1, 12: 2, 13: 1, 14: 1,
-      16: 2, 17: 2, 18: 2, 21: 1, 22: 2, 23: 1, 27: 1, 32: 1,
-    },
-  },
-  {
-    id: 12,
-    chapter: 2,
-    title: 'Meister-Sammler',
-    moves: 22,
-    characters: ['Luffy', 'Franky', 'Brook', 'Jinbe', 'Portgas D. Ace', 'Trafalgar Law'],
-    goal: { type: 'collect', targets: { Luffy: 12, 'Portgas D. Ace': 12, 'Trafalgar Law': 12 } },
-    stars: [800, 1250, 1750],
-    blocked: [15, 19],
-    jelly: {},
-  },
-  {
-    id: 13,
-    chapter: 2,
-    title: 'Eis-Festung',
-    moves: 24,
-    characters: ['Luffy', 'Zoro', 'Chopper', 'Jinbe', 'Portgas D. Ace', 'Trafalgar Law'],
-    goal: { type: 'jelly' },
-    stars: [900, 1380, 1920],
-    blocked: [0, 4, 30, 34],
-    jelly: {
-      6: 1, 7: 2, 8: 1, 11: 2, 12: 2, 13: 2, 16: 2, 17: 2, 18: 2,
-      21: 2, 22: 2, 23: 2, 26: 1, 27: 2, 28: 1,
-    },
-  },
-  {
-    id: 14,
-    chapter: 2,
-    title: 'Punkte-Sturm',
-    moves: 20,
-    characters: ['Luffy', 'Nami', 'Sanji', 'Portgas D. Ace', 'Trafalgar Law'],
-    goal: { type: 'score', target: 1100 },
-    stars: [1100, 1600, 2200],
-    blocked: [11, 13, 21, 23],
-    jelly: {},
-  },
-  {
-    id: 15,
-    chapter: 2,
-    title: 'Grand-Line-Krone',
-    moves: 25,
-    characters: ['Luffy', 'Zoro', 'Nami', 'Chopper', 'Portgas D. Ace', 'Trafalgar Law'],
-    goal: { type: 'jelly' },
-    stars: [1100, 1700, 2400],
-    blocked: [0, 4, 30, 34],
-    jelly: {
-      1: 1, 2: 2, 3: 1, 6: 2, 7: 2, 8: 2, 11: 2, 12: 2, 13: 2,
-      16: 2, 17: 2, 18: 2, 21: 2, 22: 2, 23: 2, 26: 1, 27: 2, 28: 1,
-    },
-  },
-];
-
-const bands = [
-  { name: 'Volksschule', grades: [1, 2, 3, 4], classes: ['1.', '2.', '3.', '4.'] },
-  { name: 'Mittelschule oder AHS-Unterstufe', grades: [5, 6, 7, 8], classes: ['1.', '2.', '3.', '4.'] },
-  { name: 'AHS-Oberstufe', grades: [9, 10, 11, 12], classes: ['5.', '6.', '7.', '8.'] },
-];
-
-const exercises = [
-  { band: 0, topic: 'Rechtschreibung', q: 'Welches Wort ist richtig geschrieben?', choices: ['Fahrrad', 'Farad', 'Farrad'], answer: 0, why: '„Fahrrad“ schreibt man mit h und zwei r.' },
-  { band: 0, topic: 'Grammatik', q: 'Ergänze: „___ Hund schläft.“', choices: ['Der', 'Die', 'Das'], answer: 0, why: '„Hund“ ist männlich: der Hund.' },
-  { band: 0, topic: 'Rechtschreibung', q: 'Welches Wort beginnt mit einem großen Buchstaben?', choices: ['blume', 'Blume', 'bluMe'], answer: 1, why: 'Nomen schreibt man groß: die Blume.' },
-  { band: 0, topic: 'Grammatik', q: 'Was ist die Mehrzahl von „Buch“?', choices: ['Bücher', 'Buchs', 'Buche'], answer: 0, why: 'Die Mehrzahl lautet „Bücher“.' },
-  { band: 0, topic: 'Grammatik', q: 'Welches Wort ist das Verb? „Der Vogel singt.“', choices: ['Vogel', 'singt', 'Der'], answer: 1, why: '„Singt“ ist das Verb. Es sagt, was der Vogel tut.' },
-  { band: 0, topic: 'Grammatik', q: 'Welcher Artikel passt? „___ Katze schläft.“', choices: ['Der', 'Die', 'Das'], answer: 1, why: '„Katze“ ist weiblich: die Katze.' },
-  { band: 0, topic: 'Grammatik', q: 'Welches Wort ist ein Namenwort?', choices: ['springen', 'Garten', 'schnell'], answer: 1, why: '„Garten“ ist ein Namenwort. Es bezeichnet einen Ort.' },
-  { band: 0, topic: 'Grammatik', q: 'Ergänze: „Ich ___ einen Ball.“', choices: ['wirft', 'werfe', 'werfen'], answer: 1, why: 'Zu „ich“ passt die Verbform „werfe“.' },
-  { band: 0, topic: 'Grammatik', q: 'Wie lautet die Mehrzahl von „Haus“?', choices: ['Häuser', 'Hause', 'Häusen'], answer: 0, why: 'Die Mehrzahl von „Haus“ lautet „Häuser“.' },
-  { band: 0, topic: 'Grammatik', q: 'Welches Wort ist ein Zeitwort?', choices: ['grün', 'singen', 'Stuhl'], answer: 1, why: '„Singen“ ist ein Zeitwort und beschreibt eine Tätigkeit.' },
-  { band: 0, topic: 'Grammatik', q: 'Welches Fürwort passt? „Mia liest. ___ liest ein Buch.“', choices: ['Sie', 'Er', 'Es'], answer: 0, why: '„Sie“ steht hier als Fürwort für Mia.' },
-
-  { band: 1, topic: 'Rechtschreibung', q: 'Welche Schreibweise ist korrekt?', choices: ['wiedersehen', 'widersehen', 'wiedarsehen'], answer: 0, why: '„Wiedersehen“ im Sinn von erneut sehen schreibt man mit ie.' },
-  { band: 1, topic: 'Grammatik', q: 'Bestimme den Fall: „Ich helfe dem Nachbarn.“', choices: ['Nominativ', 'Dativ', 'Akkusativ'], answer: 1, why: '„helfen“ verlangt den Dativ: wem helfe ich? dem Nachbarn.' },
-  { band: 1, topic: 'Rechtschreibung', q: 'Setze richtig ein: „Sie ___ den Brief.“', choices: ['liesst', 'liest', 'ließt'], answer: 1, why: 'Die 3. Person Singular von „lesen“ lautet „liest“.' },
-  { band: 1, topic: 'Grammatik', q: 'Welcher Satz steht im Perfekt?', choices: ['Sie lief nach Hause.', 'Sie ist nach Hause gelaufen.', 'Sie läuft nach Hause.'], answer: 1, why: 'Das Perfekt wird mit haben oder sein und Partizip II gebildet.' },
-  { band: 1, topic: 'Grammatik', q: 'Was ist das Subjekt? „Die Kinder spielen im Hof.“', choices: ['Die Kinder', 'spielen', 'im Hof'], answer: 0, why: '„Die Kinder“ führen die Handlung aus und sind das Subjekt im Nominativ.' },
-  { band: 1, topic: 'Grammatik', q: 'Bestimme den Fall: „Der Lehrer lobt den Schüler.“', choices: ['Nominativ', 'Akkusativ', 'Dativ'], answer: 1, why: 'Wen lobt der Lehrer? Den Schüler. Das ist der Akkusativ.' },
-  { band: 1, topic: 'Grammatik', q: 'Welche Wortart ist „freundliche“ in „die freundliche Nachbarin“?', choices: ['Verb', 'Adjektiv', 'Nomen'], answer: 1, why: '„Freundliche“ beschreibt die Nachbarin und ist ein Adjektiv.' },
-  { band: 1, topic: 'Grammatik', q: 'Was ist das Prädikat? „Die Kinder haben laut gelacht.“', choices: ['Die Kinder', 'haben gelacht', 'laut'], answer: 1, why: 'Das Prädikat besteht hier aus den Verbteilen „haben gelacht“.' },
-  { band: 1, topic: 'Grammatik', q: 'Ergänze: „Ich bleibe zu Hause, ___ ich krank bin.“', choices: ['aber', 'weil', 'oder'], answer: 1, why: '„Weil“ leitet hier den Grund ein.' },
-  { band: 1, topic: 'Grammatik', q: 'Welcher Satz enthält einen Nebensatz?', choices: ['Ich gehe nach Hause, weil es spät ist.', 'Es ist spät.', 'Spät ist es.'], answer: 0, why: '„Weil es spät ist“ ist ein Nebensatz; das Verb steht am Ende.' },
-  { band: 1, topic: 'Grammatik', q: 'Ergänze den passenden Fall: „Ich helfe ___ Freundin.“', choices: ['die', 'der', 'den'], answer: 1, why: '„Helfen“ verlangt den Dativ: der Freundin.' },
-
-  { band: 2, topic: 'Rechtschreibung', q: 'Welche Zeichensetzung stimmt?', choices: ['Wenn es regnet, bleiben wir drinnen.', 'Wenn es regnet bleiben, wir drinnen.', 'Wenn, es regnet bleiben wir drinnen.'], answer: 0, why: 'Ein vorangestellter Nebensatz wird durch ein Komma abgetrennt.' },
-  { band: 2, topic: 'Grammatik', q: 'Bestimme den Nebensatz: „…, obwohl sie müde war.“', choices: ['Kausalsatz', 'Konzessivsatz', 'Finalsatz'], answer: 1, why: '„Obwohl“ leitet einen konzessiven Nebensatz ein.' },
-  { band: 2, topic: 'Rechtschreibung', q: 'Welche Form ist korrekt?', choices: ['im Allgemeinen', 'im allgemeinen', 'Im allgemeinen'], answer: 0, why: 'Die feste Wendung „im Allgemeinen“ schreibt das substantivierte Adjektiv groß.' },
-  { band: 2, topic: 'Grammatik', q: 'Welche Wortart hat „sorgfältig“ in „Sie arbeitet sorgfältig“?', choices: ['Adjektiv', 'Adverb', 'Konjunktion'], answer: 1, why: 'Hier bestimmt „sorgfältig“ das Verb „arbeitet“ näher und wird adverbial verwendet.' },
-  { band: 2, topic: 'Grammatik', q: 'Welcher Satz enthält einen Relativsatz?', choices: ['Das Buch, das dort liegt, gehört mir.', 'Ich lese ein spannendes Buch.', 'Das Buch liegt dort.'], answer: 0, why: '„Das dort liegt“ bezieht sich auf „Buch“ und ist der Relativsatz.' },
-  { band: 2, topic: 'Grammatik', q: 'Welcher Satz steht im Passiv?', choices: ['Der Hausmeister öffnet die Tür.', 'Die Tür wird geöffnet.', 'Die Tür ist offen.'], answer: 1, why: 'Im Passiv steht hier „wird geöffnet“; die Handlung steht im Vordergrund.' },
-  { band: 2, topic: 'Grammatik', q: 'Welcher Satz verwendet den Konjunktiv II?', choices: ['Wenn ich Zeit hätte, käme ich mit.', 'Ich hatte Zeit und kam mit.', 'Ich habe Zeit.'], answer: 0, why: '„Hätte“ und „käme“ sind Formen des Konjunktivs II.' },
-  { band: 2, topic: 'Grammatik', q: 'Was leitet „obwohl“ ein?', choices: ['einen konzessiven Nebensatz', 'einen Kausalsatz', 'einen Temporalsatz'], answer: 0, why: '„Obwohl“ leitet einen konzessiven Nebensatz ein und drückt einen Gegensatz aus.' },
-  { band: 2, topic: 'Grammatik', q: 'Wo steht das Verb in einem deutschen Nebensatz meistens?', choices: ['Am Ende des Nebensatzes', 'Immer an erster Stelle', 'Es gibt dort kein Verb'], answer: 0, why: 'In einem gewöhnlichen Nebensatz steht das finite Verb meistens am Ende.' },
-  { band: 2, topic: 'Grammatik', q: 'Welcher Satz verwendet Konjunktiv I in indirekter Rede?', choices: ['Sie sagt, sie sei müde.', 'Sie ist müde.', 'Sie war müde.'], answer: 0, why: '„Sei“ ist die Konjunktiv-I-Form von „sein“.' },
-  { band: 2, topic: 'Grammatik', q: 'Wo steht das Komma richtig?', choices: ['Ich glaube, dass er heute kommt.', 'Ich glaube dass, er heute kommt.', 'Ich, glaube dass er heute kommt.'], answer: 0, why: 'Vor dem mit „dass“ eingeleiteten Nebensatz steht ein Komma.' },
-];
+const DEFAULT_SETTINGS = {
+  music: false,
+  sfx: true,
+  vibrate: true,
+  animations: true,
+  hints: true,
+};
 
 function readJson(key, fallback) {
   try {
@@ -305,18 +70,41 @@ function loadProgress() {
   return { unlocked, stars, best };
 }
 
+function loadSettings() {
+  const saved = readJson('dc-settings', null);
+  return {
+    music: typeof saved?.music === 'boolean' ? saved.music : DEFAULT_SETTINGS.music,
+    sfx: typeof saved?.sfx === 'boolean' ? saved.sfx : DEFAULT_SETTINGS.sfx,
+    vibrate: typeof saved?.vibrate === 'boolean' ? saved.vibrate : DEFAULT_SETTINGS.vibrate,
+    animations: typeof saved?.animations === 'boolean' ? saved.animations : DEFAULT_SETTINGS.animations,
+    hints: typeof saved?.hints === 'boolean' ? saved.hints : DEFAULT_SETTINGS.hints,
+  };
+}
+
 let profile = loadProfile();
 let stats = loadStats();
 let progress = loadProgress();
+let settings = loadSettings();
 let game = null;
 let activeSession = 0;
 let levelIntroTimer = null;
+let hintTimer = null;
 let swipeClickGuard = 0;
 
 const app = document.querySelector('#app');
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function applySettingsToDom() {
+  document.documentElement.classList.toggle('reduced-fx', !settings.animations);
+  syncMusic(settings.music);
+}
+
+function saveSettings() {
+  writeJson('dc-settings', settings);
+  applySettingsToDom();
+}
 
 function saveProgress() {
   writeJson('dc-saga-progress', progress);
@@ -328,6 +116,10 @@ function totalStarsEarned() {
 
 function getLevelConfig(levelId) {
   return LEVELS.find((lvl) => lvl.id === levelId) || LEVELS[0];
+}
+
+function beamKey(a, b) {
+  return a < b ? `${a}-${b}` : `${b}-${a}`;
 }
 
 function isSpecial(value) {
@@ -342,14 +134,76 @@ function isBlocked(value) {
   return value === BLOCKED;
 }
 
+function isConcrete(value) {
+  return value === CONCRETE_1 || value === CONCRETE_2;
+}
+
+function areNeighbors(a, b) {
+  return Math.abs(a - b) === COLS || (Math.abs(a - b) === 1 && Math.floor(a / COLS) === Math.floor(b / COLS));
+}
+
+function getOrthogonalNeighbors(index) {
+  const r = Math.floor(index / COLS);
+  const c = index % COLS;
+  const list = [];
+  if (r > 0) list.push((r - 1) * COLS + c);
+  if (r < ROWS - 1) list.push((r + 1) * COLS + c);
+  if (c > 0) list.push(r * COLS + (c - 1));
+  if (c < COLS - 1) list.push(r * COLS + (c + 1));
+  return list;
+}
+
+function canSwapCell(index, board = game?.board, cages = game?.cages, iceCards = game?.iceCards) {
+  if (!board) return false;
+  const v = board[index];
+  if (isBlocked(v) || isConcrete(v)) return false;
+  if (cages?.[index] > 0) return false;
+  if (iceCards?.[index] > 0) return false;
+  return true;
+}
+
+function isStationaryCell(index, board = game?.board, cages = game?.cages, iceCards = game?.iceCards) {
+  if (!board) return true;
+  const v = board[index];
+  return isBlocked(v) || isConcrete(v) || (cages?.[index] || 0) > 0 || (iceCards?.[index] || 0) > 0;
+}
+
+function hasBeamBetween(a, b, beams = game?.beams) {
+  return Boolean(beams && beams.has(beamKey(a, b)));
+}
+
+function clearHintTimer() {
+  if (hintTimer) {
+    window.clearTimeout(hintTimer);
+    hintTimer = null;
+  }
+  app.querySelectorAll('.tile.hint').forEach((el) => el.classList.remove('hint'));
+}
+
+function scheduleIdleHint(session = activeSession) {
+  clearHintTimer();
+  if (!settings.hints || !game || game.locked || game.outcome) return;
+  hintTimer = window.setTimeout(() => {
+    hintTimer = null;
+    if (session !== activeSession || !game || game.locked || game.outcome || !settings.hints) return;
+    const move = findHintMove(game.board, game.cages, game.iceCards, game.beams);
+    if (!move) return;
+    move.forEach((idx) => {
+      app.querySelector(`[data-tile="${idx}"]`)?.classList.add('hint');
+    });
+  }, 4800);
+}
+
 function clearGameLifecycle() {
   activeSession++;
   if (levelIntroTimer) {
     window.clearTimeout(levelIntroTimer);
     levelIntroTimer = null;
   }
+  clearHintTimer();
   document.querySelector('.grammar-overlay')?.remove();
   document.querySelector('.level-brief-overlay')?.remove();
+  document.querySelector('.settings-overlay')?.remove();
   game = null;
 }
 
@@ -360,7 +214,8 @@ function scheduleLevelIntroDismiss(session) {
     if (session !== activeSession || !game) return;
     game.levelIntro = false;
     app.querySelector('.level-intro')?.remove();
-  }, 1500);
+    scheduleIdleHint(session);
+  }, 1450);
 }
 
 function shell(content, screenClass = '') {
@@ -372,14 +227,139 @@ function shell(content, screenClass = '') {
   if (screenClass !== 'map-screen') {
     document.querySelector('.level-brief-overlay')?.remove();
   }
-  app.innerHTML = `<header><a class="brand" href="#" data-home>✳ Deutsch Crush</a><button class="quiet" data-edit>Profil bearbeiten</button></header>${content}<footer>Dein Lernspiel · funktioniert auch offline</footer>`;
+  app.innerHTML = `<header><a class="brand" href="#" data-home>✳ Deutsch Crush</a><div class="header-actions"><button class="icon-btn" data-open-settings aria-label="Einstellungen öffnen">⚙️</button><button class="quiet" data-edit>Profil</button></div></header>${content}<footer>Dein Lernspiel · funktioniert auch offline</footer>`;
   app.querySelector('[data-home]').onclick = (e) => {
     e.preventDefault();
     home();
   };
   app.querySelector('[data-edit]').onclick = onboarding;
+  app.querySelector('[data-open-settings]').onclick = openSettings;
 }
 
+/* =========================================================
+   CANDY CRUSH SETTINGS MODAL
+   ========================================================= */
+function openSettings() {
+  document.querySelector('.settings-overlay')?.remove();
+  let confirmReset = false;
+
+  const renderModal = () => {
+    let overlay = document.querySelector('.settings-overlay');
+    if (!overlay) {
+      document.body.insertAdjacentHTML('beforeend', '<div class="settings-overlay" data-settings-backdrop></div>');
+      overlay = document.querySelector('.settings-overlay');
+    }
+
+    overlay.innerHTML = `<section class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="settings-head">
+        <div>
+          <div class="eyebrow">DEUTSCH CRUSH SAGA</div>
+          <h2 id="settings-title">⚙️ Einstellungen</h2>
+        </div>
+        <button class="menu-close" data-settings-close aria-label="Einstellungen schließen">×</button>
+      </div>
+
+      <div class="settings-list">
+        ${renderToggleRow('music', '🎵', 'Musik', 'Sanfte Hintergrundmelodie', settings.music)}
+        ${renderToggleRow('sfx', '🔊', 'Sound-Effekte', 'Klänge bei Matches, Eis & Beton', settings.sfx)}
+        ${renderToggleRow('vibrate', '📳', 'Vibration', 'Haptisches Feedback am Handy', settings.vibrate)}
+        ${renderToggleRow('animations', '✨', 'Animationen & Effekte', 'Konfetti, Kombo-Banner & Partikel', settings.animations)}
+        ${renderToggleRow('hints', '💡', 'Zug-Hinweis', 'Zeigt nach 5 Sek. einen möglichen Zug', settings.hints)}
+      </div>
+
+      <div class="settings-legend">
+        <div class="eyebrow">HINDERNIS-LEXIKON</div>
+        <div class="legend-grid">
+          <div class="legend-item"><span class="legend-badge badge-concrete">🧱</span><div><strong>Beton</strong><small>Daneben matchen zum Zerbrechen</small></div></div>
+          <div class="legend-item"><span class="legend-badge badge-beam">🪵</span><div><strong>Balken</strong><small>Blockiert Tausch zwischen 2 Feldern</small></div></div>
+          <div class="legend-item"><span class="legend-badge badge-cage">⛓️</span><div><strong>Gitter</strong><small>Figur im Gitter durch Match befreien</small></div></div>
+          <div class="legend-item"><span class="legend-badge badge-icecard">❄️</span><div><strong>Eiskarte</strong><small>Nicht vertauschbar – drumherum matchen</small></div></div>
+          <div class="legend-item"><span class="legend-badge badge-jelly">🧊</span><div><strong>Eis-Feld</strong><small>Eis unter der Figur wegschmelzen</small></div></div>
+          <div class="legend-item"><span class="legend-badge badge-special">🚀</span><div><strong>Rakete & Truhe</strong><small>4er = Rakete · 5er/T/L = Schatztruhe</small></div></div>
+        </div>
+      </div>
+
+      <div class="settings-footer-actions">
+        <button class="menu-action" data-settings-profile>👤 Profil & Schulstufe ändern</button>
+        ${
+          confirmReset
+            ? `<button class="menu-action danger-action" data-settings-reset-confirm>⚠️ Wirklich alle 30 Level zurücksetzen?</button>`
+            : `<button class="menu-action" data-settings-reset>🗑️ Level-Fortschritt zurücksetzen</button>`
+        }
+      </div>
+    </section>`;
+
+    const close = () => overlay.remove();
+    overlay.querySelector('[data-settings-close]').onclick = close;
+    overlay.onclick = (e) => {
+      if (e.target === overlay) close();
+    };
+
+    overlay.querySelectorAll('[data-setting-toggle]').forEach((btn) => {
+      btn.onclick = () => {
+        const key = btn.dataset.settingToggle;
+        settings[key] = !settings[key];
+        saveSettings();
+        if (key === 'sfx' && settings.sfx) playSfx('select', settings);
+        if (key === 'vibrate' && settings.vibrate) vibrate(20, settings);
+        if (key === 'hints') {
+          if (settings.hints) scheduleIdleHint();
+          else clearHintTimer();
+        }
+        renderModal();
+      };
+    });
+
+    overlay.querySelector('[data-settings-profile]').onclick = () => {
+      close();
+      onboarding();
+    };
+
+    const resetBtn = overlay.querySelector('[data-settings-reset]');
+    if (resetBtn) {
+      resetBtn.onclick = () => {
+        confirmReset = true;
+        renderModal();
+      };
+    }
+
+    const confirmBtn = overlay.querySelector('[data-settings-reset-confirm]');
+    if (confirmBtn) {
+      confirmBtn.onclick = () => {
+        progress = { unlocked: 1, stars: {}, best: {} };
+        saveProgress();
+        close();
+        sagaMap();
+      };
+    }
+  };
+
+  renderModal();
+}
+
+function renderToggleRow(key, icon, title, subtitle, value) {
+  return `<div class="setting-row">
+    <div class="setting-info">
+      <span class="setting-icon" aria-hidden="true">${icon}</span>
+      <div>
+        <strong>${title}</strong>
+        <small>${subtitle}</small>
+      </div>
+    </div>
+    <button
+      type="button"
+      role="switch"
+      aria-checked="${value}"
+      aria-label="${title}"
+      class="toggle-switch ${value ? 'on' : ''}"
+      data-setting-toggle="${key}"
+    ><span></span></button>
+  </div>`;
+}
+
+/* =========================================================
+   ONBOARDING & HOME
+   ========================================================= */
 function onboarding() {
   clearGameLifecycle();
   shell(`<section class="setup">
@@ -460,7 +440,7 @@ function home() {
       <h1>Servus, ${esc(profile.name)} <span>✦</span></h1>
       <p>${b.name} · ${profile.grade}. Schulstufe</p>
       <div class="hero-actions">
-        <button class="primary" data-map>Level-Karte <span>→</span></button>
+        <button class="primary" data-map>Level-Karte (6 Welten) <span>→</span></button>
         <button class="secondary-btn" data-play-current>Level ${currentLvl.id} spielen ▶</button>
       </div>
     </div>
@@ -473,62 +453,100 @@ function home() {
   </section>
   <section class="lesson">
     <div class="eyebrow">DEINE LERNWELT</div>
-    <h2>Grammatik &amp; Rechtschreibung</h2>
-    <p>15 handgemachte Saga-Level mit Punkte-, Sammel- und Eis-Zielen – dazu Deutsch-Aufgaben passend zur ${profile.grade}. Schulstufe.</p>
+    <h2>6 Welten · 30 Saga-Level</h2>
+    <p>Meistere Eis-Felder, Beton-Blöcke, Balken, Gitter und gefrorene Eiskarten – mit Grammatik- &amp; Rechtschreibaufgaben zur ${profile.grade}. Schulstufe.</p>
     <div class="tags">
-      <span>🗺 3 Kapitel · 15 Level</span>
-      <span>✎ Grammatik</span>
-      <span>✓ Rechtschreibung</span>
+      <span>🧱 Beton</span>
+      <span>🪵 Balken</span>
+      <span>⛓️ Gitter</span>
+      <span>❄️ Eiskarten</span>
+      <span>✎ Grammatik &amp; Rechtschreibung</span>
     </div>
   </section>
   <section class="boardcard">
     <div>
       <div class="eyebrow">SAGA-ABENTEUER</div>
       <h2>Sammle Sterne auf deiner Reise.</h2>
-      <p>Knacke Eis-Felder, sammle Figuren und hol dir mit dem Deutsch-Quiz +5 Extrazüge.</p>
+      <p>Kombiniere Figuren, zünde Raketen und hol dir über das Deutsch-Quiz +5 Extrazüge.</p>
     </div>
-    <div class="mini">⭐ ⭐ ⭐<br>🧊 🍓 🚀<br>🗺️ ✨ 🏆</div>
+    <div class="mini">⭐ ⭐ ⭐<br>🧱 ⛓️ ❄️<br>🗺️ 🚀 🏆</div>
   </section>`);
 
   app.querySelector('[data-map]').onclick = () => sagaMap();
   app.querySelector('[data-play-current]').onclick = () => startLevel(currentLvl.id);
 }
 
+/* =========================================================
+   GOAL HELPERS
+   ========================================================= */
+function countLevelObstacles(cfg) {
+  return (
+    Object.keys(cfg.jelly || {}).length +
+    Object.keys(cfg.concrete || {}).length +
+    Object.keys(cfg.cages || {}).length +
+    Object.keys(cfg.iceCards || {}).length
+  );
+}
+
 function goalSummaryText(level) {
-  if (level.goal.type === 'score') return `Erreiche ${level.goal.target} Punkte`;
-  if (level.goal.type === 'jelly') {
-    const count = Object.keys(level.jelly).length;
-    return `Entferne alle ${count} Eis-Felder`;
-  }
-  const parts = Object.entries(level.goal.targets).map(([name, count]) => `${count}× ${name}`);
+  const { goal } = level;
+  if (goal.type === 'score') return `Erreiche ${goal.target} Punkte`;
+  if (goal.type === 'jelly') return `Entferne alle ${Object.keys(level.jelly || {}).length} Eis-Felder`;
+  if (goal.type === 'concrete') return `Zerstöre alle ${Object.keys(level.concrete || {}).length} Beton-Blöcke`;
+  if (goal.type === 'cages') return `Befreie alle ${Object.keys(level.cages || {}).length} Gitter-Felder`;
+  if (goal.type === 'iceCards') return `Taue alle ${Object.keys(level.iceCards || {}).length} Eiskarten auf`;
+  if (goal.type === 'obstacles') return `Räume alle ${countLevelObstacles(level)} Hindernisse ab`;
+  const parts = Object.entries(goal.targets).map(([name, count]) => `${count}× ${name}`);
   return `Sammle ${parts.join(' & ')}`;
 }
 
 function goalIconBadge(level) {
-  if (level.goal.type === 'score') return '🎯';
-  if (level.goal.type === 'jelly') return '🧊';
+  const t = level.goal.type;
+  if (t === 'score') return '🎯';
+  if (t === 'jelly') return '🧊';
+  if (t === 'concrete') return '🧱';
+  if (t === 'cages') return '⛓️';
+  if (t === 'iceCards') return '❄️';
+  if (t === 'obstacles') return '💥';
   return '⭐';
 }
 
 function renderStarsMarkup(earned = 0, sizeClass = '') {
   return `<span class="star-row ${sizeClass}" aria-label="${earned} von 3 Sternen">${[1, 2, 3]
-    .map((n) => `<span class="star ${earned >= n ? 'earned' : ''}">★</span>`)
+    .map((n) => `<span class="star ${earned >= n ? 'earned' : ''}" style="--star-idx:${n}">★</span>`)
     .join('')}</span>`;
 }
 
+function obstacleChipsForLevel(level) {
+  const chips = [];
+  if (Object.keys(level.concrete || {}).length) chips.push('🧱 Beton');
+  if ((level.beams || []).length) chips.push('🪵 Balken');
+  if (Object.keys(level.cages || {}).length) chips.push('⛓️ Gitter');
+  if (Object.keys(level.iceCards || {}).length) chips.push('❄️ Eiskarten');
+  if (Object.keys(level.jelly || {}).length) chips.push('🧊 Eis-Felder');
+  return chips;
+}
+
+/* =========================================================
+   CANDY CRUSH SAGA MAP (6 WELTEN · 30 LEVEL)
+   ========================================================= */
 function sagaMap() {
   clearGameLifecycle();
   if (!profile) return onboarding();
   const earnedStars = totalStarsEarned();
   const maxStars = LEVELS.length * 3;
-  // Winding S-curve horizontal positions (percentage of map width)
   const positions = [24, 52, 76, 52, 24];
+
+  const worldPillsHtml = CHAPTERS.map((ch) => {
+    const firstLevel = ch.id * 5 + 1;
+    const unlocked = progress.unlocked >= firstLevel;
+    return `<button class="world-pill theme-${ch.theme} ${unlocked ? '' : 'locked'}" data-jump-chapter="${ch.id}" aria-label="Zu Welt ${ch.id + 1}: ${esc(ch.name)}">${ch.icon} ${ch.id + 1}</button>`;
+  }).join('');
 
   const chaptersHtml = CHAPTERS.map((chapter) => {
     const chapterLevels = LEVELS.filter((l) => l.chapter === chapter.id);
     const chapterStars = chapterLevels.reduce((s, l) => s + (Number(progress.stars[l.id]) || 0), 0);
 
-    // Build smooth SVG path connecting the 5 level nodes in this chapter
     const stepY = 108;
     const padTop = 64;
     const padBottom = 86;
@@ -573,10 +591,10 @@ function sagaMap() {
       })
       .join('');
 
-    return `<section class="saga-chapter theme-${chapter.theme}">
+    return `<section class="saga-chapter theme-${chapter.theme}" id="chapter-${chapter.id}">
       <div class="chapter-banner">
         <div>
-          <div class="eyebrow">KAPITEL ${chapter.id + 1}</div>
+          <div class="eyebrow">WELT ${chapter.id + 1}</div>
           <h2>${chapter.icon} ${esc(chapter.name)}</h2>
           <p>${esc(chapter.subtitle)}</p>
         </div>
@@ -597,9 +615,13 @@ function sagaMap() {
     `<section class="saga-view">
       <div class="saga-topbar">
         <button class="saga-back" data-saga-home>← Übersicht</button>
-        <div class="saga-title">Level-Karte</div>
-        <div class="saga-star-bank">★ ${earnedStars}/${maxStars}</div>
+        <div class="saga-title">6 Welten</div>
+        <div class="saga-topbar-right">
+          <div class="saga-star-bank">★ ${earnedStars}/${maxStars}</div>
+          <button class="icon-btn saga-gear" data-saga-settings aria-label="Einstellungen">⚙️</button>
+        </div>
       </div>
+      <div class="world-jump-bar" aria-label="Welten-Auswahl">${worldPillsHtml}</div>
       <div class="saga-scroll">
         ${chaptersHtml}
       </div>
@@ -608,14 +630,20 @@ function sagaMap() {
   );
 
   app.querySelector('[data-saga-home]').onclick = home;
+  app.querySelector('[data-saga-settings]').onclick = openSettings;
+  app.querySelectorAll('[data-jump-chapter]').forEach((btn) => {
+    btn.onclick = () => {
+      const target = document.getElementById(`chapter-${btn.dataset.jumpChapter}`);
+      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+  });
   app.querySelectorAll('[data-level-node]').forEach((btn) => {
     btn.onclick = () => {
-      const levelId = Number(btn.dataset.levelNode);
-      openLevelBrief(levelId);
+      playSfx('select', settings);
+      openLevelBrief(Number(btn.dataset.levelNode));
     };
   });
 
-  // Scroll the current unlocked level smoothly into center view
   const currentEl = app.querySelector('.saga-node.current');
   if (currentEl) {
     window.requestAnimationFrame(() => {
@@ -629,6 +657,7 @@ function openLevelBrief(levelId) {
   const chapter = CHAPTERS[level.chapter];
   const earned = Number(progress.stars[level.id]) || 0;
   const best = Number(progress.best[level.id]) || 0;
+  const obstacleChips = obstacleChipsForLevel(level);
 
   document.querySelector('.level-brief-overlay')?.remove();
   document.body.insertAdjacentHTML(
@@ -638,7 +667,7 @@ function openLevelBrief(levelId) {
         <button class="brief-close" data-brief-close aria-label="Schließen">×</button>
         <div class="brief-ribbon">LEVEL ${level.id}</div>
         <h2 id="brief-title">${esc(level.title)}</h2>
-        <div class="brief-chapter">${chapter.icon} ${esc(chapter.name)}</div>
+        <div class="brief-chapter">${chapter.icon} Welt ${chapter.id + 1} · ${esc(chapter.name)}</div>
         <div class="brief-stars">${renderStarsMarkup(earned, 'big-stars')}</div>
 
         <div class="brief-goal-box">
@@ -652,6 +681,11 @@ function openLevelBrief(levelId) {
                   })
                   .join('')}</div>`
               : `<div class="brief-goal-main"><span>${goalIconBadge(level)}</span> <strong>${esc(goalSummaryText(level))}</strong></div>`
+          }
+          ${
+            obstacleChips.length
+              ? `<div class="brief-obstacles">${obstacleChips.map((c) => `<span>${c}</span>`).join('')}</div>`
+              : ''
           }
         </div>
 
@@ -674,39 +708,57 @@ function openLevelBrief(levelId) {
   };
   overlay.querySelector('[data-brief-play]').onclick = () => {
     close();
+    playSfx('swap', settings);
     startLevel(level.id);
   };
 }
 
+/* =========================================================
+   BOARD GENERATION & OBSTACLE LOGIC
+   ========================================================= */
 function randomFruit(palette = game?.characters ?? LEVELS[0].characters) {
   return palette[Math.floor(Math.random() * palette.length)];
 }
 
-function createBoard(palette, blockedList = []) {
+function createBoard(palette, blockedList = [], concreteMap = {}, cages = [], iceCards = [], beams = new Set()) {
   const blockedSet = new Set(blockedList);
 
-  for (let attempt = 0; attempt < 2000; attempt++) {
-    const board = Array.from({ length: BOARD_SIZE }, (_, idx) => (blockedSet.has(idx) ? BLOCKED : randomFruit(palette)));
-    if (findMatches(board).size === 0 && hasLegalMove(board)) return board;
+  for (let attempt = 0; attempt < 2500; attempt++) {
+    const board = Array.from({ length: BOARD_SIZE }, (_, idx) => {
+      if (blockedSet.has(idx)) return BLOCKED;
+      if (concreteMap[idx] === 2) return CONCRETE_2;
+      if (concreteMap[idx] === 1) return CONCRETE_1;
+      return randomFruit(palette);
+    });
+    if (findMatches(board).size === 0 && hasLegalMove(board, cages, iceCards, beams)) return board;
   }
 
-  // Deterministic fallback avoiding initial matches while respecting blocked cutouts
+  // Deterministic fallback avoiding initial matches while respecting all blockers
   const board = Array.from({ length: BOARD_SIZE }, (_, idx) => {
     if (blockedSet.has(idx)) return BLOCKED;
+    if (concreteMap[idx] === 2) return CONCRETE_2;
+    if (concreteMap[idx] === 1) return CONCRETE_1;
     const r = Math.floor(idx / COLS);
     const c = idx % COLS;
     return palette[(r * 2 + c) % palette.length];
   });
 
-  // Ensure at least one valid move exists if possible
-  if (!hasLegalMove(board)) {
+  if (!hasLegalMove(board, cages, iceCards, beams)) {
     for (let r = 0; r < ROWS - 2; r++) {
       for (let c = 0; c < COLS - 1; c++) {
         const a = r * COLS + c;
         const b = (r + 1) * COLS + c;
         const d = (r + 2) * COLS + c;
         const e = (r + 1) * COLS + (c + 1);
-        if (!blockedSet.has(a) && !blockedSet.has(b) && !blockedSet.has(d) && !blockedSet.has(e)) {
+        if (
+          canSwapCell(b, board, cages, iceCards) &&
+          canSwapCell(e, board, cages, iceCards) &&
+          !hasBeamBetween(b, e, beams) &&
+          !isBlocked(board[a]) &&
+          !isConcrete(board[a]) &&
+          !isBlocked(board[d]) &&
+          !isConcrete(board[d])
+        ) {
           board[a] = palette[0];
           board[b] = palette[1];
           board[d] = palette[0];
@@ -719,17 +771,29 @@ function createBoard(palette, blockedList = []) {
   return board;
 }
 
-function reshufflePlayableBoard(board, palette) {
-  const blockedList = [];
+function reshufflePlayableBoard() {
+  const movableIndices = [];
   for (let i = 0; i < BOARD_SIZE; i++) {
-    if (board[i] === BLOCKED) blockedList.push(i);
+    if (!isStationaryCell(i, game.board, game.cages, game.iceCards) && !isSpecial(game.board[i])) {
+      movableIndices.push(i);
+    }
   }
-  const fresh = createBoard(palette, blockedList);
-  // Preserve any active special pieces (rockets/chests) in place
-  for (let i = 0; i < BOARD_SIZE; i++) {
-    if (isSpecial(board[i])) fresh[i] = board[i];
+
+  for (let attempt = 0; attempt < 500; attempt++) {
+    const candidate = [...game.board];
+    for (const idx of movableIndices) {
+      candidate[idx] = randomFruit(game.characters);
+    }
+    if (findMatches(candidate).size === 0 && hasLegalMove(candidate, game.cages, game.iceCards, game.beams)) {
+      return candidate;
+    }
   }
-  return fresh;
+
+  const fallback = [...game.board];
+  for (const idx of movableIndices) {
+    fallback[idx] = randomFruit(game.characters);
+  }
+  return fallback;
 }
 
 function startLevel(levelId = progress.unlocked) {
@@ -737,23 +801,38 @@ function startLevel(levelId = progress.unlocked) {
   clearGameLifecycle();
   const session = activeSession;
   const levelConfig = getLevelConfig(levelId);
-  const blockedSet = new Set(levelConfig.blocked);
+  const blockedSet = new Set(levelConfig.blocked || []);
+  const concreteMap = levelConfig.concrete || {};
+
   const jelly = Array.from({ length: BOARD_SIZE }, (_, idx) =>
-    blockedSet.has(idx) ? 0 : Number(levelConfig.jelly[idx]) || 0
+    blockedSet.has(idx) || concreteMap[idx] ? 0 : Number(levelConfig.jelly?.[idx]) || 0
   );
+  const cages = Array.from({ length: BOARD_SIZE }, (_, idx) =>
+    blockedSet.has(idx) || concreteMap[idx] ? 0 : Number(levelConfig.cages?.[idx]) || 0
+  );
+  const iceCards = Array.from({ length: BOARD_SIZE }, (_, idx) =>
+    blockedSet.has(idx) || concreteMap[idx] || cages[idx] ? 0 : Number(levelConfig.iceCards?.[idx]) || 0
+  );
+  const beams = new Set((levelConfig.beams || []).map(([a, b]) => beamKey(a, b)));
+
   const collected = {};
   if (levelConfig.goal.type === 'collect') {
     for (const name of Object.keys(levelConfig.goal.targets)) collected[name] = 0;
   }
+
+  const board = createBoard(levelConfig.characters, levelConfig.blocked || [], concreteMap, cages, iceCards, beams);
 
   game = {
     levelId: levelConfig.id,
     config: levelConfig,
     score: 0,
     moves: levelConfig.moves,
-    board: createBoard(levelConfig.characters, levelConfig.blocked),
+    board,
     characters: levelConfig.characters,
     jelly,
+    cages,
+    iceCards,
+    beams,
     collected,
     selected: null,
     levelIntro: true,
@@ -770,9 +849,32 @@ function startLevel(levelId = progress.unlocked) {
   scheduleLevelIntroDismiss(session);
 }
 
+/* =========================================================
+   GOAL COUNTERS & HUD
+   ========================================================= */
 function remainingJellyCount(state = game) {
-  if (!state) return 0;
-  return state.jelly.reduce((count, v) => count + (v > 0 ? 1 : 0), 0);
+  return state ? state.jelly.reduce((c, v) => c + (v > 0 ? 1 : 0), 0) : 0;
+}
+
+function remainingConcreteCount(state = game) {
+  return state ? state.board.reduce((c, v) => c + (isConcrete(v) ? 1 : 0), 0) : 0;
+}
+
+function remainingCageCount(state = game) {
+  return state ? state.cages.reduce((c, v) => c + (v > 0 ? 1 : 0), 0) : 0;
+}
+
+function remainingIceCardCount(state = game) {
+  return state ? state.iceCards.reduce((c, v) => c + (v > 0 ? 1 : 0), 0) : 0;
+}
+
+function remainingAllObstaclesCount(state = game) {
+  return (
+    remainingJellyCount(state) +
+    remainingConcreteCount(state) +
+    remainingCageCount(state) +
+    remainingIceCardCount(state)
+  );
 }
 
 function isGoalComplete(state = game) {
@@ -780,6 +882,10 @@ function isGoalComplete(state = game) {
   const { goal } = state.config;
   if (goal.type === 'score') return state.score >= goal.target;
   if (goal.type === 'jelly') return remainingJellyCount(state) === 0;
+  if (goal.type === 'concrete') return remainingConcreteCount(state) === 0;
+  if (goal.type === 'cages') return remainingCageCount(state) === 0;
+  if (goal.type === 'iceCards') return remainingIceCardCount(state) === 0;
+  if (goal.type === 'obstacles') return remainingAllObstaclesCount(state) === 0;
   if (goal.type === 'collect') {
     return Object.entries(goal.targets).every(([name, need]) => (state.collected[name] || 0) >= need);
   }
@@ -798,11 +904,36 @@ function renderGoalHud(state) {
   const { goal } = state.config;
   if (goal.type === 'score') {
     const done = state.score >= goal.target;
-    return `<div class="goal-chip ${done ? 'goal-done' : ''}"><span>🎯</span><strong>${state.score} / ${goal.target}</strong></div>`;
+    return `<div class="goal-chip ${done ? 'goal-done' : ''}"><span>🎯</span><strong>${state.score}/${goal.target}</strong></div>`;
   }
   if (goal.type === 'jelly') {
     const left = remainingJellyCount(state);
     return `<div class="goal-chip ${left === 0 ? 'goal-done' : ''}"><span>🧊</span><strong>${left === 0 ? '✓ Frei!' : `${left} Eis`}</strong></div>`;
+  }
+  if (goal.type === 'concrete') {
+    const left = remainingConcreteCount(state);
+    return `<div class="goal-chip ${left === 0 ? 'goal-done' : ''}"><span>🧱</span><strong>${left === 0 ? '✓ Frei!' : `${left} Beton`}</strong></div>`;
+  }
+  if (goal.type === 'cages') {
+    const left = remainingCageCount(state);
+    return `<div class="goal-chip ${left === 0 ? 'goal-done' : ''}"><span>⛓️</span><strong>${left === 0 ? '✓ Frei!' : `${left} Gitter`}</strong></div>`;
+  }
+  if (goal.type === 'iceCards') {
+    const left = remainingIceCardCount(state);
+    return `<div class="goal-chip ${left === 0 ? 'goal-done' : ''}"><span>❄️</span><strong>${left === 0 ? '✓ Frei!' : `${left} Eiskarten`}</strong></div>`;
+  }
+  if (goal.type === 'obstacles') {
+    const chips = [];
+    const c = remainingConcreteCount(state);
+    const g = remainingCageCount(state);
+    const ic = remainingIceCardCount(state);
+    const j = remainingJellyCount(state);
+    if (c > 0) chips.push(`<span class="goal-chip"><span>🧱</span><strong>${c}</strong></span>`);
+    if (g > 0) chips.push(`<span class="goal-chip"><span>⛓️</span><strong>${g}</strong></span>`);
+    if (ic > 0) chips.push(`<span class="goal-chip"><span>❄️</span><strong>${ic}</strong></span>`);
+    if (j > 0) chips.push(`<span class="goal-chip"><span>🧊</span><strong>${j}</strong></span>`);
+    if (!chips.length) return `<div class="goal-chip goal-done"><span>💥</span><strong>✓ Frei!</strong></div>`;
+    return `<div class="goal-collect-hud">${chips.join('')}</div>`;
   }
   return `<div class="goal-collect-hud">${Object.entries(goal.targets)
     .map(([name, need]) => {
@@ -813,6 +944,128 @@ function renderGoalHud(state) {
     .join('')}</div>`;
 }
 
+/* =========================================================
+   VISUAL EFFECTS & JUICY ANIMATIONS
+   ========================================================= */
+function getFxLayer() {
+  return app.querySelector('.fx-layer');
+}
+
+function tileCenterInFx(index) {
+  const layer = getFxLayer();
+  const tile = app.querySelector(`[data-tile="${index}"]`);
+  if (!layer || !tile) return null;
+  const lr = layer.getBoundingClientRect();
+  const tr = tile.getBoundingClientRect();
+  return { x: tr.left - lr.left + tr.width / 2, y: tr.top - lr.top + tr.height / 2, w: tr.width, h: tr.height };
+}
+
+function spawnBurst(indices, kind = 'match') {
+  if (!settings.animations) return;
+  const layer = getFxLayer();
+  if (!layer) return;
+
+  const palettes = {
+    match: ['#ff6b81', '#ffd32a', '#2ed573', '#1e90ff', '#ffa502'],
+    ice: ['#e0faff', '#7ee8fa', '#48dbfb', '#ffffff'],
+    concrete: ['#b5b0a6', '#857f75', '#615b53', '#d6d1c7'],
+    cage: ['#cfd8dc', '#78909c', '#ffd54f', '#eceff1'],
+    special: ['#ffeaa7', '#fdcb6e', '#ff7675', '#ffffff'],
+  };
+  const colors = palettes[kind] || palettes.match;
+  const perTile = indices.length > 8 ? 3 : 6;
+
+  for (const idx of indices) {
+    const pos = tileCenterInFx(idx);
+    if (!pos) continue;
+    for (let i = 0; i < perTile; i++) {
+      const p = document.createElement('span');
+      p.className = `fx-particle fx-${kind}`;
+      const angle = (Math.PI * 2 * i) / perTile + (Math.random() - 0.5) * 0.6;
+      const dist = 20 + Math.random() * 34;
+      p.style.left = `${pos.x}px`;
+      p.style.top = `${pos.y}px`;
+      p.style.setProperty('--tx', `${Math.round(Math.cos(angle) * dist)}px`);
+      p.style.setProperty('--ty', `${Math.round(Math.sin(angle) * dist)}px`);
+      p.style.background = colors[i % colors.length];
+      layer.appendChild(p);
+      window.setTimeout(() => p.remove(), 580);
+    }
+  }
+}
+
+function spawnFloatText(index, text, tone = 'score') {
+  if (!settings.animations) return;
+  const layer = getFxLayer();
+  const pos = tileCenterInFx(index);
+  if (!layer || !pos) return;
+
+  const el = document.createElement('span');
+  el.className = `fx-float tone-${tone}`;
+  el.textContent = text;
+  el.style.left = `${pos.x}px`;
+  el.style.top = `${pos.y}px`;
+  layer.appendChild(el);
+  window.setTimeout(() => el.remove(), 900);
+}
+
+function spawnComboCallout(text) {
+  if (!settings.animations) return;
+  const stage = app.querySelector('.board-stage');
+  if (!stage) return;
+  stage.querySelector('.combo-callout')?.remove();
+  const el = document.createElement('div');
+  el.className = 'combo-callout';
+  el.textContent = text;
+  stage.appendChild(el);
+  window.setTimeout(() => el.remove(), 1050);
+}
+
+function spawnRocketFlash(index, axis) {
+  if (!settings.animations) return;
+  const layer = getFxLayer();
+  const pos = tileCenterInFx(index);
+  if (!layer || !pos) return;
+  const el = document.createElement('div');
+  el.className = `fx-beam fx-beam-${axis}`;
+  if (axis === 'horizontal') {
+    el.style.top = `${pos.y}px`;
+  } else {
+    el.style.left = `${pos.x}px`;
+  }
+  layer.appendChild(el);
+  window.setTimeout(() => el.remove(), 460);
+}
+
+function triggerBoardShake() {
+  if (!settings.animations) return;
+  const board = app.querySelector('.gameboard');
+  if (!board) return;
+  board.classList.remove('board-shake');
+  void board.offsetWidth;
+  board.classList.add('board-shake');
+  window.setTimeout(() => board.classList.remove('board-shake'), 320);
+}
+
+function spawnVictoryConfetti() {
+  if (!settings.animations) return;
+  const popup = app.querySelector('.moves-popup');
+  if (!popup) return;
+  const colors = ['#ff6b81', '#ffd32a', '#2ed573', '#1e90ff', '#a55eea', '#ff9f43'];
+  for (let i = 0; i < 36; i++) {
+    const piece = document.createElement('span');
+    piece.className = 'confetti-piece';
+    piece.style.left = `${Math.random() * 100}%`;
+    piece.style.background = colors[i % colors.length];
+    piece.style.animationDelay = `${(Math.random() * 0.7).toFixed(2)}s`;
+    piece.style.animationDuration = `${(1.8 + Math.random() * 1.4).toFixed(2)}s`;
+    popup.appendChild(piece);
+  }
+}
+
+/* =========================================================
+   RENDER GAME SCREEN
+   ========================================================= */
 function renderGame(note = '') {
   if (!game) return;
   const cfg = game.config;
@@ -826,7 +1079,7 @@ function renderGame(note = '') {
   shell(
     `${
       game.levelIntro
-        ? `<div class="level-intro"><div class="level-banner theme-${chapter.theme}"><span>${chapter.icon} ${esc(chapter.name.toUpperCase())}</span><strong>LEVEL ${cfg.id}</strong><small>${esc(cfg.title)} · ${esc(goalSummaryText(cfg))}</small></div></div>`
+        ? `<div class="level-intro"><div class="level-banner theme-${chapter.theme}"><span>${chapter.icon} WELT ${chapter.id + 1} · ${esc(chapter.name.toUpperCase())}</span><strong>LEVEL ${cfg.id}</strong><small>${esc(cfg.title)} · ${esc(goalSummaryText(cfg))}</small></div></div>`
         : ''
     }<section class="match-area theme-${chapter.theme}">
       <div class="game-topbar">
@@ -873,10 +1126,10 @@ function renderGame(note = '') {
           </div>
           <div class="menu-progress">Noch ${remainingMatches} Match${remainingMatches === 1 ? '' : 'es'} bis zum Bonusquiz</div>
           <button class="menu-action menu-mix" data-menu-shuffle ${game.moves <= 0 || game.locked || game.outcome ? 'disabled' : ''}>Mischen · Deutschquiz</button>
+          <button class="menu-action" data-menu-settings>⚙️ Einstellungen &amp; Lexikon</button>
           <button class="menu-action" data-menu-restart>↻ Level neu starten</button>
-          <button class="menu-action" data-menu-map>🗺 Level-Karte</button>
+          <button class="menu-action" data-menu-map>🗺 Level-Karte (6 Welten)</button>
           <button class="menu-action" data-menu-home>← Übersicht</button>
-          <button class="menu-action" data-menu-edit>Profil bearbeiten</button>
         </nav>
       </div>
 
@@ -894,7 +1147,7 @@ function renderGame(note = '') {
                   ${
                     nextLevelExists
                       ? `<button class="primary" data-next-level>Weiter zu Level ${cfg.id + 1} →</button>`
-                      : `<button class="primary" data-outcome-map>Alle Level gemeistert! Zur Karte 🏆</button>`
+                      : `<button class="primary" data-outcome-map>Alle 30 Level gemeistert! 🏆</button>`
                   }
                   <button class="quiet" data-outcome-replay>Nochmal spielen (für 3 ★)</button>
                   <button class="quiet" data-outcome-map>Zur Level-Karte</button>
@@ -921,28 +1174,72 @@ function renderGame(note = '') {
         <div class="gameboard" aria-label="Spielfeld mit 5 Spalten und 7 Reihen">
           ${game.board
             .map((fruit, i) => {
+              const r = Math.floor(i / COLS);
+              const c = i % COLS;
+              const beamRight = c < COLS - 1 && hasBeamBetween(i, i + 1);
+              const beamBottom = r < ROWS - 1 && hasBeamBetween(i, i + COLS);
+              const beamMarkup = `${beamRight ? '<span class="beam beam-right" aria-hidden="true"></span>' : ''}${
+                beamBottom ? '<span class="beam beam-bottom" aria-hidden="true"></span>' : ''
+              }`;
+
               if (isBlocked(fruit)) {
-                return `<div class="tile blocked" aria-hidden="true"></div>`;
+                return `<div class="tile blocked" aria-hidden="true">${beamMarkup}</div>`;
               }
+
+              if (isConcrete(fruit)) {
+                const layer = fruit === CONCRETE_2 ? 2 : 1;
+                return `<button class="tile concrete-tile concrete-${layer}" data-tile="${i}" aria-label="Betonblock (${layer}-fach) in Reihe ${r + 1}, Spalte ${c + 1}" ${game.locked ? 'disabled' : ''}><span class="concrete-slab" aria-hidden="true"><i></i></span>${beamMarkup}</button>`;
+              }
+
               const sprite = CHARACTERS.indexOf(fruit);
               const isChest = fruit === CHEST;
               const jellyLayer = game.jelly[i] || 0;
-              const label = isChest
-                ? 'Schatztruhe'
-                : fruit === ROCKET_H
-                  ? 'Zeilenrakete'
-                  : fruit === ROCKET_V
-                    ? 'Spaltenrakete'
-                    : CHARACTERS[sprite];
+              const cageLayer = game.cages[i] || 0;
+              const iceCardLayer = game.iceCards[i] || 0;
+
+              const labelParts = [
+                isChest
+                  ? 'Schatztruhe'
+                  : fruit === ROCKET_H
+                    ? 'Zeilenrakete'
+                    : fruit === ROCKET_V
+                      ? 'Spaltenrakete'
+                      : CHARACTERS[sprite],
+              ];
+              if (cageLayer) labelParts.push(`im ${cageLayer}-fach Gitter (nicht vertauschbar)`);
+              if (iceCardLayer) labelParts.push(`als ${iceCardLayer}-fach Eiskarte (nicht vertauschbar)`);
+              if (jellyLayer) labelParts.push(`auf ${jellyLayer}-fach Eis`);
+
               const inner = isChest
                 ? '<span class="treasure-chest" aria-hidden="true"><i></i></span>'
                 : isRocket(fruit)
                   ? `<span class="rocket ${fruit === ROCKET_H ? 'rocket-horizontal' : 'rocket-vertical'}" aria-hidden="true"><i></i></span>`
                   : `<span class="character char-${sprite}" aria-hidden="true"></span>`;
-              const jellyClass = jellyLayer === 2 ? 'jelly-2' : jellyLayer === 1 ? 'jelly-1' : '';
-              return `<button class="tile ${jellyClass} ${game.selected === i ? 'selected' : ''} ${game.falling?.has(i) ? 'falling' : ''} ${isChest ? 'chest-tile' : ''}" data-tile="${i}" style="--fall-row:${Math.floor(i / COLS)}" aria-label="${label}${jellyLayer ? ` auf ${jellyLayer}-fach Eis` : ''} in Reihe ${Math.floor(i / COLS) + 1}, Spalte ${(i % COLS) + 1}" ${game.locked ? 'disabled' : ''}>${inner}</button>`;
+
+              const overlayMarkup = `${
+                cageLayer ? `<span class="cage-overlay cage-${cageLayer}" aria-hidden="true"></span>` : ''
+              }${
+                iceCardLayer
+                  ? `<span class="icecard-overlay icecard-${iceCardLayer}" aria-hidden="true"><i>❄️</i></span>`
+                  : ''
+              }`;
+
+              const classes = [
+                'tile',
+                jellyLayer ? `jelly-${jellyLayer}` : '',
+                cageLayer ? `has-cage` : '',
+                iceCardLayer ? `has-icecard` : '',
+                game.selected === i ? 'selected' : '',
+                game.falling?.has(i) ? 'falling' : '',
+                isChest ? 'chest-tile' : '',
+              ]
+                .filter(Boolean)
+                .join(' ');
+
+              return `<button class="${classes}" data-tile="${i}" style="--fall-row:${r}" aria-label="${labelParts.join(' ')} in Reihe ${r + 1}, Spalte ${c + 1}" ${game.locked ? 'disabled' : ''}>${inner}${overlayMarkup}${beamMarkup}</button>`;
             })
             .join('')}
+          <div class="fx-layer" aria-hidden="true"></div>
         </div>
       </div>
       <div class="game-notice" aria-live="polite">${esc(note || game.notice || goalSummaryText(cfg))}</div>
@@ -970,7 +1267,10 @@ function renderGame(note = '') {
   app.querySelector('[data-menu-home]').onclick = home;
   app.querySelector('[data-menu-map]').onclick = sagaMap;
   app.querySelector('[data-menu-restart]').onclick = () => startLevel(game.levelId);
-  app.querySelector('[data-menu-edit]').onclick = onboarding;
+  app.querySelector('[data-menu-settings]').onclick = () => {
+    closeMenu();
+    openSettings();
+  };
   app.querySelector('[data-menu-shuffle]').onclick = () => {
     if (!game || game.moves <= 0 || game.locked || game.outcome) return;
     closeMenu();
@@ -987,9 +1287,19 @@ function renderGame(note = '') {
     startGrammarChallenge('rescue');
   });
 
+  if (game.outcome === 'won') {
+    spawnVictoryConfetti();
+  }
+
   attachBoardInput();
+  if (!game.levelIntro && !game.locked && !game.outcome) {
+    scheduleIdleHint();
+  }
 }
 
+/* =========================================================
+   INPUT HANDLING
+   ========================================================= */
 function attachBoardInput() {
   const board = app.querySelector('.gameboard');
   if (!board) return;
@@ -1022,6 +1332,11 @@ function attachBoardInput() {
       target = start.index + (dy < 0 ? -COLS : COLS);
     }
     if (isBlocked(game.board[target]) || game.moves <= 0 || game.locked) return;
+
+    if (!canSwapCell(start.index)) {
+      rejectLockedTile(start.index);
+      return;
+    }
     game.selected = start.index;
     swap(target);
   });
@@ -1038,6 +1353,9 @@ function attachBoardInput() {
   });
 }
 
+/* =========================================================
+   MATCHING, DROPPING, OBSTACLE HITS & COMBOS
+   ========================================================= */
 function matchLines(board) {
   const lines = [];
   for (let r = 0; r < ROWS; r++) {
@@ -1045,7 +1363,7 @@ function matchLines(board) {
     while (c < COLS) {
       const start = c;
       const value = board[r * COLS + c];
-      while (c < COLS && !isBlocked(value) && !isSpecial(value) && board[r * COLS + c] === value) c++;
+      while (c < COLS && !isBlocked(value) && !isConcrete(value) && !isSpecial(value) && board[r * COLS + c] === value) c++;
       if (c - start >= 3) {
         lines.push({
           axis: 'horizontal',
@@ -1060,7 +1378,7 @@ function matchLines(board) {
     while (r < ROWS) {
       const start = r;
       const value = board[r * COLS + c];
-      while (r < ROWS && !isBlocked(value) && !isSpecial(value) && board[r * COLS + c] === value) r++;
+      while (r < ROWS && !isBlocked(value) && !isConcrete(value) && !isSpecial(value) && board[r * COLS + c] === value) r++;
       if (r - start >= 3) {
         lines.push({
           axis: 'vertical',
@@ -1078,65 +1396,71 @@ function findMatches(board) {
 }
 
 function specialForMatch(lines, matches, preferred) {
+  const canPlace = (idx) => !game || (game.cages[idx] === 0 && game.iceCards[idx] === 0);
+
   const longLine = lines.find((line) => line.cells.length >= 5);
   if (longLine) {
-    return {
-      index:
-        preferred !== null && longLine.cells.includes(preferred)
-          ? preferred
-          : longLine.cells[Math.floor(longLine.cells.length / 2)],
-      type: CHEST,
-    };
+    const idx =
+      preferred !== null && longLine.cells.includes(preferred) && canPlace(preferred)
+        ? preferred
+        : longLine.cells.find(canPlace) ?? longLine.cells[Math.floor(longLine.cells.length / 2)];
+    if (canPlace(idx)) return { index: idx, type: CHEST };
   }
+
   for (const horizontal of lines.filter((line) => line.axis === 'horizontal')) {
     for (const vertical of lines.filter((line) => line.axis === 'vertical')) {
       const cross = horizontal.cells.find((index) => vertical.cells.includes(index));
       const shape = new Set([...horizontal.cells, ...vertical.cells]);
       if (cross !== undefined && shape.size >= 5) {
-        return {
-          index: preferred !== null && shape.has(preferred) ? preferred : cross,
-          type: CHEST,
-        };
+        const idx = preferred !== null && shape.has(preferred) && canPlace(preferred) ? preferred : cross;
+        if (canPlace(idx)) return { index: idx, type: CHEST };
       }
     }
   }
+
   const four = lines.find((line) => line.cells.length === 4);
   if (four) {
-    return {
-      index: preferred !== null && four.cells.includes(preferred) ? preferred : four.cells[1],
-      type: four.axis === 'horizontal' ? ROCKET_H : ROCKET_V,
-    };
+    const idx =
+      preferred !== null && four.cells.includes(preferred) && canPlace(preferred)
+        ? preferred
+        : four.cells.find(canPlace) ?? four.cells[1];
+    if (canPlace(idx)) return { index: idx, type: four.axis === 'horizontal' ? ROCKET_H : ROCKET_V };
   }
   return null;
 }
 
-function clearAndDrop(board, matches, falling) {
+function clearAndDrop(board, removable, falling) {
   for (let c = 0; c < COLS; c++) {
     const openRows = [];
     for (let r = ROWS - 1; r >= 0; r--) {
-      if (!isBlocked(board[r * COLS + c])) openRows.push(r);
+      const idx = r * COLS + c;
+      if (!isStationaryCell(idx, board, game.cages, game.iceCards)) {
+        openRows.push(r);
+      }
     }
 
     let hadRemoval = false;
     const surviving = [];
     for (const r of openRows) {
-      if (matches.has(r * COLS + c)) {
+      const idx = r * COLS + c;
+      if (removable.has(idx)) {
         hadRemoval = true;
       } else {
-        surviving.push({ fruit: board[r * COLS + c], from: r });
+        surviving.push({ fruit: board[idx], from: r });
       }
     }
     if (!hadRemoval) continue;
 
-    let idx = 0;
+    let ptr = 0;
     for (const r of openRows) {
-      if (idx < surviving.length) {
-        board[r * COLS + c] = surviving[idx].fruit;
-        if (surviving[idx].from !== r) falling.add(r * COLS + c);
-        idx++;
+      const idx = r * COLS + c;
+      if (ptr < surviving.length) {
+        board[idx] = surviving[ptr].fruit;
+        if (surviving[ptr].from !== r) falling.add(idx);
+        ptr++;
       } else {
-        board[r * COLS + c] = randomFruit();
-        falling.add(r * COLS + c);
+        board[idx] = randomFruit();
+        falling.add(idx);
       }
     }
   }
@@ -1144,11 +1468,13 @@ function clearAndDrop(board, matches, falling) {
 
 function rocketClear(board, indices) {
   const clear = new Set(indices.filter((idx) => !isBlocked(board[idx])));
+  const firedRockets = [];
   let expanded = true;
   while (expanded) {
     expanded = false;
     for (const index of [...clear]) {
       if (board[index] === ROCKET_H) {
+        if (!firedRockets.some((r) => r.index === index)) firedRockets.push({ index, axis: 'horizontal' });
         const row = Math.floor(index / COLS);
         for (let c = 0; c < COLS; c++) {
           const target = row * COLS + c;
@@ -1159,6 +1485,7 @@ function rocketClear(board, indices) {
         }
       }
       if (board[index] === ROCKET_V) {
+        if (!firedRockets.some((r) => r.index === index)) firedRockets.push({ index, axis: 'vertical' });
         const col = index % COLS;
         for (let r = 0; r < ROWS; r++) {
           const target = r * COLS + col;
@@ -1170,25 +1497,7 @@ function rocketClear(board, indices) {
       }
     }
   }
-  return clear;
-}
-
-function applyClearEffects(indices, specialIndex = null) {
-  let crackedJelly = 0;
-  const affected = new Set(indices);
-  if (specialIndex !== null) affected.add(specialIndex);
-
-  for (const idx of affected) {
-    const fruit = game.board[idx];
-    if (game.jelly[idx] > 0) {
-      game.jelly[idx]--;
-      crackedJelly++;
-    }
-    if (game.collected && Object.prototype.hasOwnProperty.call(game.collected, fruit)) {
-      game.collected[fruit]++;
-    }
-  }
-  return crackedJelly;
+  return { clear, firedRockets };
 }
 
 function finishLevelWin() {
@@ -1207,39 +1516,181 @@ function finishLevelWin() {
     progress.unlocked = id + 1;
   }
   saveProgress();
+  playSfx('win', settings);
+  vibrate([40, 40, 80], settings);
 }
 
-async function resolveMatchSequence(initialMatches, initialSpecial = null, clearLabel = 'Match', session = activeSession) {
+async function resolveMatchSequence(
+  initialMatches,
+  initialSpecial = null,
+  clearLabel = 'Match',
+  session = activeSession,
+  isDirectBlast = false
+) {
+  clearHintTimer();
   let pending = new Set([...initialMatches].filter((idx) => !isBlocked(game.board[idx])));
   let cascade = 0;
-  let currentSpecial = initialSpecial;
+  let prevStars = computeStars(game.score, game.config.stars, false);
 
-  if (currentSpecial) {
-    // Track character & jelly credit before replacing with special
-    applyClearEffects([currentSpecial.index]);
-    game.board[currentSpecial.index] = currentSpecial.type;
-    pending.delete(currentSpecial.index);
+  if (initialSpecial) {
+    if (game.jelly[initialSpecial.index] > 0) game.jelly[initialSpecial.index]--;
+    const f = game.board[initialSpecial.index];
+    if (game.collected && Object.prototype.hasOwnProperty.call(game.collected, f)) {
+      game.collected[f]++;
+    }
+    game.board[initialSpecial.index] = initialSpecial.type;
+    pending.delete(initialSpecial.index);
   }
 
   while (pending.size && cascade < 50) {
     if (session !== activeSession || !game) return;
-    await animateTiles([...pending], 'match');
-    if (session !== activeSession || !game) return;
 
-    const cracked = applyClearEffects(pending);
+    const removable = new Set();
+    const concreteHits = [];
+    const cageHits = [];
+    const iceCardHits = [];
+    const jellyHits = [];
+    const directNormalMatches = [];
+
+    for (const idx of pending) {
+      const val = game.board[idx];
+      if (isBlocked(val)) continue;
+
+      if (isConcrete(val)) {
+        concreteHits.push(idx);
+        continue;
+      }
+
+      if (game.cages[idx] > 0) {
+        cageHits.push(idx);
+        continue;
+      }
+
+      if (game.iceCards[idx] > 0) {
+        iceCardHits.push(idx);
+        continue;
+      }
+
+      removable.add(idx);
+      directNormalMatches.push(idx);
+    }
+
+    // Normal match splash: orthogonally adjacent Beton & Eiskarten take 1 hit!
+    if (!isDirectBlast || cascade > 0) {
+      const splashVisited = new Set();
+      for (const idx of directNormalMatches) {
+        for (const n of getOrthogonalNeighbors(idx)) {
+          if (pending.has(n) || splashVisited.has(n)) continue;
+          splashVisited.add(n);
+          if (isConcrete(game.board[n])) {
+            concreteHits.push(n);
+          } else if (game.iceCards[n] > 0) {
+            iceCardHits.push(n);
+          }
+        }
+      }
+    }
+
+    const animTargets = [...removable];
+    if (animTargets.length) {
+      spawnBurst(animTargets, isDirectBlast && cascade === 0 ? 'special' : 'match');
+      playSfx(isDirectBlast && cascade === 0 ? 'rocket' : 'match', settings, cascade);
+      vibrate(cascade >= 1 ? [18, 20, 24] : 16, settings);
+      await animateTiles(animTargets, 'match');
+      if (session !== activeSession || !game) return;
+    }
+
+    // Apply effects to removable cells
+    for (const idx of removable) {
+      const fruit = game.board[idx];
+      if (game.jelly[idx] > 0) {
+        game.jelly[idx]--;
+        jellyHits.push(idx);
+      }
+      if (game.collected && Object.prototype.hasOwnProperty.call(game.collected, fruit)) {
+        game.collected[fruit]++;
+      }
+    }
+
+    // Apply Beton hits
+    for (const idx of concreteHits) {
+      if (game.board[idx] === CONCRETE_2) {
+        game.board[idx] = CONCRETE_1;
+      } else if (game.board[idx] === CONCRETE_1) {
+        game.board[idx] = randomFruit(); // temporary placeholder, immediately replaced by clearAndDrop
+        removable.add(idx);
+      }
+    }
+
+    // Apply Gitter hits
+    for (const idx of cageHits) {
+      if (game.cages[idx] > 0) game.cages[idx]--;
+    }
+
+    // Apply Eiskarte hits
+    for (const idx of iceCardHits) {
+      if (game.iceCards[idx] > 0) game.iceCards[idx]--;
+    }
+
+    if (concreteHits.length) {
+      spawnBurst(concreteHits, 'concrete');
+      playSfx('concrete', settings);
+      triggerBoardShake();
+    }
+    if (cageHits.length) {
+      spawnBurst(cageHits, 'cage');
+      playSfx('cage', settings);
+    }
+    if (iceCardHits.length || jellyHits.length) {
+      spawnBurst([...iceCardHits, ...jellyHits], 'ice');
+      playSfx('ice', settings);
+    }
+
     const cascadeMultiplier = 1 + cascade * 0.25;
-    const pendingPoints = Math.round((pending.size * 15 + cracked * 20) * cascadeMultiplier);
+    const rawPts =
+      removable.size * 15 +
+      jellyHits.length * 20 +
+      concreteHits.length * 30 +
+      cageHits.length * 25 +
+      iceCardHits.length * 25;
+    const pendingPoints = Math.max(15, Math.round(rawPts * cascadeMultiplier));
     game.score += pendingPoints;
 
+    const nowStars = computeStars(game.score, game.config.stars, false);
+    if (nowStars > prevStars) {
+      playSfx('star', settings);
+      prevStars = nowStars;
+    }
+
+    const anchorIdx = animTargets[0] ?? concreteHits[0] ?? cageHits[0] ?? iceCardHits[0];
     const falling = new Set();
-    clearAndDrop(game.board, pending, falling);
+    if (removable.size) {
+      clearAndDrop(game.board, removable, falling);
+    }
     game.falling = falling;
-    game.notice = cracked
-      ? `${cascade ? 'Kettenreaktion' : clearLabel} · Eis geknackt! +${pendingPoints}`
+
+    const statusBits = [];
+    if (concreteHits.length) statusBits.push('Beton geknackt!');
+    if (cageHits.length) statusBits.push('Gitter gelöst!');
+    if (iceCardHits.length) statusBits.push('Eiskarte aufgetaut!');
+    if (jellyHits.length) statusBits.push('Eis geschmolzen!');
+
+    game.notice = statusBits.length
+      ? `${statusBits[0]} +${pendingPoints} Punkte`
       : `${cascade ? 'Kettenreaktion' : clearLabel}: +${pendingPoints} Punkte`;
     renderGame();
 
-    await new Promise((resolve) => setTimeout(resolve, 560));
+    if (anchorIdx !== undefined) {
+      spawnFloatText(anchorIdx, `+${pendingPoints}`, cascade >= 1 ? 'combo' : 'score');
+    }
+
+    // Candy Crush Saga Combo Callouts!
+    if (cascade === 1 || pending.size === 4) spawnComboCallout('Süß! ✦');
+    else if (cascade === 2 || pending.size >= 5) spawnComboCallout('Köstlich! ✨');
+    else if (cascade === 3) spawnComboCallout('Fantastisch! 🌟');
+    else if (cascade >= 4) spawnComboCallout('Göttlich! 👑');
+
+    await new Promise((resolve) => setTimeout(resolve, 520));
     if (session !== activeSession || !game) return;
 
     game.matchesSinceQuiz++;
@@ -1257,7 +1708,11 @@ async function resolveMatchSequence(initialMatches, initialSpecial = null, clear
     pending = new Set(lines.flatMap((line) => line.cells));
     const special = specialForMatch(lines, pending, null);
     if (special) {
-      applyClearEffects([special.index]);
+      if (game.jelly[special.index] > 0) game.jelly[special.index]--;
+      const f = game.board[special.index];
+      if (game.collected && Object.prototype.hasOwnProperty.call(game.collected, f)) {
+        game.collected[f]++;
+      }
       game.board[special.index] = special.type;
       pending.delete(special.index);
     }
@@ -1281,11 +1736,12 @@ async function resolveMatchSequence(initialMatches, initialSpecial = null, clear
     return;
   }
 
-  // Candy Crush auto-reshuffle when no legal moves remain on the board
-  if (!hasLegalMove(game.board)) {
-    game.board = reshufflePlayableBoard(game.board, game.characters);
+  if (!hasLegalMove(game.board, game.cages, game.iceCards, game.beams)) {
+    game.board = reshufflePlayableBoard();
     game.falling = new Set(
-      game.board.map((v, idx) => (!isBlocked(v) ? idx : -1)).filter((idx) => idx >= 0)
+      game.board
+        .map((_, idx) => (!isStationaryCell(idx, game.board, game.cages, game.iceCards) ? idx : -1))
+        .filter((idx) => idx >= 0)
     );
     game.locked = false;
     game.notice = 'Kein Zug auf dem Brett – automatisch neu gemischt!';
@@ -1294,22 +1750,44 @@ async function resolveMatchSequence(initialMatches, initialSpecial = null, clear
   }
 
   game.locked = false;
-  game.notice = cascade
-    ? `Tolle Kettenreaktion · ${cascade + 1}× Kombo!`
-    : goalSummaryText(game.config);
+  game.notice = cascade ? `Tolle Kettenreaktion · ${cascade + 1}× Kombo!` : goalSummaryText(game.config);
   renderGame();
 }
 
-function areNeighbors(a, b) {
-  return Math.abs(a - b) === COLS || (Math.abs(a - b) === 1 && Math.floor(a / COLS) === Math.floor(b / COLS));
+async function rejectLockedTile(index) {
+  if (!game) return;
+  const session = activeSession;
+  playSfx('locked', settings);
+  vibrate([15, 25, 15], settings);
+
+  if (isConcrete(game.board[index])) {
+    game.notice = 'Betonblock – daneben matchen, um ihn zu zerbrechen!';
+  } else if (game.iceCards[index] > 0) {
+    game.notice = 'Eiskarte ist eingefroren und lässt sich nicht vertauschen!';
+  } else if (game.cages[index] > 0) {
+    game.notice = 'Im Gitter gefangen – kombiniere Nachbarfiguren, um es zu lösen!';
+  }
+  const noticeEl = app.querySelector('.game-notice');
+  if (noticeEl) noticeEl.textContent = game.notice;
+  await animateTiles([index], 'locked');
+  if (session !== activeSession || !game) return;
 }
 
 async function swap(i) {
   if (!game || game.moves <= 0 || game.locked || game.outcome || isBlocked(game.board[i])) return;
   const session = activeSession;
+  clearHintTimer();
+
+  if (!canSwapCell(i)) {
+    game.selected = null;
+    await rejectLockedTile(i);
+    renderGame();
+    return;
+  }
 
   if (game.selected === null) {
     game.selected = i;
+    playSfx('select', settings);
     game.notice = 'Wähle jetzt ein direkt angrenzendes Feld.';
     renderGame();
     return;
@@ -1326,11 +1804,8 @@ async function swap(i) {
   const b = i;
   game.selected = null;
 
-  const neighbors = areNeighbors(a, b);
-  const first = game.board[a];
-  const second = game.board[b];
-
-  if (!neighbors) {
+  if (!areNeighbors(a, b)) {
+    playSfx('wrong', settings);
     game.notice = 'Das Feld liegt nicht direkt daneben.';
     await animateTiles([a, b], 'wrong');
     if (session !== activeSession || !game) return;
@@ -1338,16 +1813,33 @@ async function swap(i) {
     return;
   }
 
+  if (hasBeamBetween(a, b)) {
+    playSfx('locked', settings);
+    vibrate([20, 25, 20], settings);
+    game.notice = 'Ein Balken blockiert diesen Tausch!';
+    await animateTiles([a, b], 'locked');
+    if (session !== activeSession || !game) return;
+    renderGame();
+    return;
+  }
+
+  const first = game.board[a];
+  const second = game.board[b];
+
   if (first === CHEST && second === CHEST) {
     game.moves--;
     game.locked = true;
+    playSfx('chest', settings);
+    triggerBoardShake();
+    spawnComboCallout('Göttlich! 👑');
     game.notice = 'Schatztruhen-Kombo! Das ganze Spielfeld wird abgeräumt!';
     renderGame();
     await resolveMatchSequence(
       new Set(game.board.map((v, idx) => (!isBlocked(v) ? idx : -1)).filter((idx) => idx >= 0)),
       null,
       'Schatztruhen-Kombo',
-      session
+      session,
+      true
     );
     return;
   }
@@ -1355,16 +1847,18 @@ async function swap(i) {
   if (first === CHEST || second === CHEST) {
     const target = first === CHEST ? second : first;
     const chestIndex = first === CHEST ? a : b;
-    const clear = new Set(
-      game.board.flatMap((value, index) =>
-        !isBlocked(value) && (value === target || index === chestIndex) ? [index] : []
-      )
+    const targets = game.board.flatMap((value, index) =>
+      !isBlocked(value) && !isConcrete(value) && (value === target || index === chestIndex) ? [index] : []
     );
+    const { clear, firedRockets } = rocketClear(game.board, targets);
     game.moves--;
     game.locked = true;
+    playSfx('chest', settings);
+    spawnComboCallout('Fantastisch! 🌟');
+    firedRockets.forEach((r) => spawnRocketFlash(r.index, r.axis));
     game.notice = 'Die Schatztruhe sammelt alle gleichen Figuren!';
     renderGame();
-    await resolveMatchSequence(rocketClear(game.board, [...clear]), null, 'Schatztruhe', session);
+    await resolveMatchSequence(clear, null, 'Schatztruhe', session, true);
     return;
   }
 
@@ -1372,27 +1866,30 @@ async function swap(i) {
     const board = [...game.board];
     [board[a], board[b]] = [board[b], board[a]];
 
-    let clear;
+    let result;
     if (isRocket(first) && isRocket(second)) {
       const row = Math.floor(b / COLS);
       const col = b % COLS;
       const cross = [];
       for (let c = 0; c < COLS; c++) cross.push(row * COLS + c);
       for (let r = 0; r < ROWS; r++) cross.push(r * COLS + col);
-      clear = rocketClear(board, [a, b, ...cross]);
+      result = rocketClear(board, [a, b, ...cross]);
     } else {
       const rocketPos = isRocket(first) ? b : a;
-      clear = rocketClear(board, [rocketPos]);
+      result = rocketClear(board, [rocketPos]);
     }
 
     game.locked = true;
+    playSfx('rocket', settings);
     await animateTiles([a, b], 'swap');
     if (session !== activeSession || !game) return;
     game.board = board;
     game.moves--;
     game.notice = isRocket(first) && isRocket(second) ? 'Raketen-Kombo!' : 'Rakete gezündet!';
     renderGame();
-    await resolveMatchSequence(clear, null, 'Rakete', session);
+    result.firedRockets.forEach((r) => spawnRocketFlash(r.index, r.axis));
+    triggerBoardShake();
+    await resolveMatchSequence(result.clear, null, 'Rakete', session, true);
     return;
   }
 
@@ -1402,6 +1899,8 @@ async function swap(i) {
   const matches = findMatches(board);
 
   if (!matches.size) {
+    playSfx('wrong', settings);
+    vibrate(14, settings);
     game.notice = 'Noch kein Dreier-Match – probier einen anderen Tausch.';
     await animateTiles([a, b], 'wrong');
     if (session !== activeSession || !game) return;
@@ -1411,6 +1910,7 @@ async function swap(i) {
 
   const special = specialForMatch(lines, matches, b);
   game.locked = true;
+  playSfx('swap', settings);
   await animateTiles([a, b], 'swap');
   if (session !== activeSession || !game) return;
 
@@ -1422,7 +1922,8 @@ async function swap(i) {
     matches,
     special,
     special?.type === CHEST ? 'Schatztruhe' : special ? 'Rakete' : 'Match',
-    session
+    session,
+    false
   );
 }
 
@@ -1448,8 +1949,16 @@ function animateTiles(indices, kind) {
     if (kind === 'match') {
       frames = [
         { transform: 'scale(1) rotate(0)', opacity: 1, filter: 'brightness(1)' },
-        { transform: 'scale(1.22) rotate(5deg)', opacity: 1, filter: 'brightness(1.7)' },
+        { transform: 'scale(1.2) rotate(5deg)', opacity: 1, filter: 'brightness(1.65)' },
         { transform: 'scale(.12) rotate(-12deg)', opacity: 0, filter: 'brightness(2)' },
+      ];
+    } else if (kind === 'locked') {
+      frames = [
+        { transform: 'translate3d(0,0,0) rotate(0deg)' },
+        { transform: 'translate3d(-5px,0,0) rotate(-4deg)', offset: 0.22 },
+        { transform: 'translate3d(5px,0,0) rotate(4deg)', offset: 0.5 },
+        { transform: 'translate3d(-3px,0,0) rotate(-2deg)', offset: 0.75 },
+        { transform: 'translate3d(0,0,0) rotate(0deg)' },
       ];
     } else if (kind === 'wrong') {
       frames = neighbors
@@ -1473,9 +1982,9 @@ function animateTiles(indices, kind) {
 
     return tile
       .animate(frames, {
-        duration: kind === 'wrong' ? 360 : kind === 'match' ? 330 : 200,
+        duration: kind === 'wrong' ? 340 : kind === 'locked' ? 300 : kind === 'match' ? 300 : 190,
         easing:
-          kind === 'wrong'
+          kind === 'wrong' || kind === 'locked'
             ? 'cubic-bezier(.2,.8,.2,1)'
             : kind === 'match'
               ? 'cubic-bezier(.4,0,.8,1)'
@@ -1488,21 +1997,29 @@ function animateTiles(indices, kind) {
   return Promise.all(motions);
 }
 
-function hasLegalMove(board) {
+function findHintMove(board, cages = [], iceCards = [], beams = new Set()) {
   for (let i = 0; i < BOARD_SIZE; i++) {
-    if (isBlocked(board[i])) continue;
+    if (!canSwapCell(i, board, cages, iceCards)) continue;
     for (const j of [i + 1, i + COLS]) {
       if (j >= BOARD_SIZE || (j === i + 1 && Math.floor(i / COLS) !== Math.floor(j / COLS))) continue;
-      if (isBlocked(board[j])) continue;
-      if (isSpecial(board[i]) || isSpecial(board[j])) return true;
+      if (!canSwapCell(j, board, cages, iceCards)) continue;
+      if (hasBeamBetween(i, j, beams)) continue;
+      if (isSpecial(board[i]) || isSpecial(board[j])) return [i, j];
       const swapped = [...board];
       [swapped[i], swapped[j]] = [swapped[j], swapped[i]];
-      if (findMatches(swapped).size) return true;
+      if (findMatches(swapped).size) return [i, j];
     }
   }
-  return false;
+  return null;
 }
 
+function hasLegalMove(board, cages = [], iceCards = [], beams = new Set()) {
+  return findHintMove(board, cages, iceCards, beams) !== null;
+}
+
+/* =========================================================
+   QUIZ CHALLENGE
+   ========================================================= */
 function shuffleArray(list) {
   const copy = [...list];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -1533,6 +2050,7 @@ function pickQuizQuestions(band, count = 3) {
 
 function startGrammarChallenge(mode) {
   if (!game || !profile) return Promise.resolve();
+  clearHintTimer();
   const session = activeSession;
   const questions = pickQuizQuestions(profile.band, 3);
 
@@ -1571,18 +2089,20 @@ function finishQuizReward(mode, session) {
     game.moves += 5;
     game.outcome = null;
     game.locked = false;
-    if (!hasLegalMove(game.board)) {
-      game.board = reshufflePlayableBoard(game.board, game.characters);
+    if (!hasLegalMove(game.board, game.cages, game.iceCards, game.beams)) {
+      game.board = reshufflePlayableBoard();
     }
+    playSfx('star', settings);
     game.notice = '+5 Extrazüge freigeschaltet! Weiter geht’s!';
     renderGame();
     return;
   }
 
-  // Voluntary shuffle from menu
-  game.board = reshufflePlayableBoard(game.board, game.characters);
+  game.board = reshufflePlayableBoard();
   game.falling = new Set(
-    game.board.map((v, idx) => (!isBlocked(v) ? idx : -1)).filter((idx) => idx >= 0)
+    game.board
+      .map((_, idx) => (!isStationaryCell(idx, game.board, game.cages, game.iceCards) ? idx : -1))
+      .filter((idx) => idx >= 0)
   );
   game.locked = false;
   game.notice = 'Spielfeld neu gemischt! Viel Erfolg!';
@@ -1659,7 +2179,12 @@ function renderGrammarChallenge(state) {
         stats.correct += Number(correct);
         stats.streak = correct ? stats.streak + 1 : 0;
         writeJson('dc-stats', stats);
-        if (correct) game.score += 25;
+        if (correct) {
+          game.score += 25;
+          playSfx('star', settings);
+        } else {
+          playSfx('wrong', settings);
+        }
 
         renderGrammarChallenge(state);
       };
@@ -1690,6 +2215,11 @@ function renderGrammarChallenge(state) {
 
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
+  const settingsEl = document.querySelector('[data-settings-backdrop]');
+  if (settingsEl) {
+    settingsEl.remove();
+    return;
+  }
   const brief = document.querySelector('[data-brief-backdrop]');
   if (brief) {
     brief.remove();
@@ -1703,6 +2233,8 @@ document.addEventListener('keydown', (event) => {
     toggle?.focus();
   }
 });
+
+applySettingsToDom();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
